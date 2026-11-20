@@ -589,11 +589,11 @@ function settings(){
   const at=+localStorage.getItem("makra_backupAt")||0;
   open(head("Nastavenia")+`<div class="in"><div id="prof">${profileHtml()}</div>
    <h2>Voda</h2><label>Denný cieľ (poháre po 250 ml)</label><input type="number" inputmode="numeric" id="wg" value="${cfg.water}">
-   <h2>Tajný kód (kroky a záloha)</h2><input type="password" id="sk" value="${esc(cfg.stepsKey||"")}" autocomplete="off">
+   <h2>Tajný kód (kroky a záloha)</h2><input type="password" id="sk" value="${esc(cfg.stepsKey||"")}" autocomplete="off"><button class="mini" type="button" style="margin-top:8px" onclick="const i=this.previousElementSibling;i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Zobraziť':'Skryť'">Zobraziť</button>
    <p class="mut sm">Ten istý kód ako v skratke na kroky. S ním sa dáta automaticky zálohujú do tvojej databázy.
    ${cfg.stepsKey?(backupErr?`<span style="color:var(--bad)">Záloha zlyhala: ${esc(backupErr)}</span>`:at?`Posledná záloha: ${new Date(at).toLocaleString("sk-SK")}.`:"Záloha ešte neprebehla."):""}</p>
    ${cfg.stepsKey?`<button class="btn g w" data-cloud-restore>Obnoviť dáta zo zálohy v cloude</button>`:""}
-   <h2>Čítanie etikiet a fotiek (Gemini)</h2><label>API kľúč</label><input type="password" id="ck" value="${esc(cfg.key)}" placeholder="AIza…" autocomplete="off">
+   <h2>Čítanie etikiet a fotiek (Gemini)</h2><label>API kľúč</label><input type="password" id="ck" value="${esc(cfg.key)}" placeholder="AIza…" autocomplete="off"><button class="mini" type="button" style="margin-top:8px" onclick="const i=this.previousElementSibling;i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Zobraziť':'Skryť'">Zobraziť</button>
    <label>Model</label><input type="text" id="cm" value="${esc(cfg.model)}">
    <p class="mut sm">Kľúč ostáva len v tomto telefóne a posiela sa iba Googlu pri čítaní fotky.</p>
    <button class="btn w" style="margin-top:10px" data-save-settings>Uložiť</button>
