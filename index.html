@@ -138,7 +138,7 @@ async function manualSteps(d){
   const cur=steps[d],v=prompt("Kroky pre "+d+(cur!=null?" (teraz "+cur+")":""),cur||"");
   if(v==null)return;const n=Math.round(Number(v));if(!n||n<0)return;
   steps[d]=n;ls.set("steps",steps);
-  if(cfg.stepsKey)try{await rpc("makra_put_steps",{secret:cfg.stepsKey,rows:[{day:d,steps:n}]})}catch(e){stepsErr=e.message}
+  if(cfg.stepsKey)try{await rpc("makra_put_steps",{p_secret:cfg.stepsKey,p_day:d,p_steps:n})}catch(e){stepsErr=e.message}
   render();
 }
 
