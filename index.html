@@ -24,6 +24,12 @@ header h1{margin:0;font-size:20px;font-weight:800;flex:1;text-align:center;lette
 .ib{background:none;border:0;border-radius:12px;width:44px;height:44px;font-size:22px;color:var(--mut)}
 .ib.arr{width:60px;height:52px;font-size:40px;line-height:1;color:var(--txt);background:var(--card)}
 .bq{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}.bq:last-child{border:0}.bq input[type=text]{width:76px;padding:8px;flex:none}
+.acts{display:grid;gap:8px;margin-top:8px}.act{background:var(--card);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.act .al{font-size:13px;color:var(--mut);white-space:nowrap}.act .av{font-family:var(--disp);font-size:20px;font-weight:800;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.act .as{font-size:11px;color:var(--mut);min-height:14px}
+.act .ab{display:flex;gap:6px;margin-top:2px}.act .ab .mini{flex:1;padding:0;height:34px;min-height:34px;font-size:18px;width:auto}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;background:var(--card2);border-radius:12px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 24px #0008;transform:translateY(20px);opacity:0;pointer-events:none;transition:.2s}
+.toast.on{transform:none;opacity:1;pointer-events:auto}.toast .grow{font-size:15px}.toast button{background:none;border:0;color:var(--acc);font-weight:700;padding:8px 10px}
+.stabs{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 6px;padding:0 16px 4px;scrollbar-width:none}.stabs .chip{white-space:nowrap}
 .lost{font-family:var(--disp);font-size:34px;font-weight:800;letter-spacing:-.02em;color:var(--acc)}
 .colors{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}.sw{width:40px;height:40px;border-radius:50%;border:3px solid transparent}.sw.on{border-color:var(--txt)}
 input[type=color]{width:48px;height:44px;border:0;padding:0;background:none;border-radius:10px}
@@ -105,6 +111,7 @@ details{margin-top:10px}summary{color:var(--acc);cursor:pointer;padding:8px 0}
 <main id="main"></main>
 <div class="dock"><button class="btn" data-scan>Skenovať</button><button class="btn g" data-addmenu>Pridať</button><button class="btn g" data-overview>Prehľad</button></div>
 <div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"><div class="grow" id="toastT"></div><button id="toastB">Späť</button></div>
 <input type="file" id="photo" accept="image/*" capture="environment" hidden>
 <input type="file" id="mealphoto" accept="image/*" capture="environment" hidden>
 
@@ -135,6 +142,18 @@ const r1=x=>Math.round(x*10)/10, fmt=x=>r1(x).toLocaleString("sk-SK"), num=v=>{c
 const calc=(per,g)=>Object.fromEntries(M.map(k=>[k,(per[k]||0)*g/100]));
 const sum=list=>list.reduce((t,e)=>(M.forEach(k=>t[k]+=e[k]||0),t),{kcal:0,p:0,c:0,f:0});
 const validCode=c=>/^\d{8,14}$/.test(c);
+
+const norm=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+let toastT=null;
+function toast(msg,undo){const el=$("#toast");$("#toastT").textContent=msg;$("#toastB").style.display=undo?"":"none";
+  $("#toastB").onclick=()=>{el.classList.remove("on");clearTimeout(toastT);undo&&undo()};el.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove("on"),5000)}
+// supplements are checked by id (older versions used the list position)
+if(supps.some(x=>!x.id)){
+  const idOf=supps.map((x,i)=>x.id||(x.id="s"+i));
+  Object.values(suppLog).forEach(dl=>Object.keys(dl).forEach(k=>{if(/^\d+$/.test(k)&&idOf[k]){dl[idOf[k]]=dl[k];delete dl[k]}}));
+  ls.set("supps",supps);ls.set("suppLog",suppLog);
+}
+peptides=[...new Set(peptides)].sort();
 
 // ---------- meal sections
 const SECS=[["r","Raňajky"],["o","Obed"],["v","Večera"],["s","Medzijedlá"]], SECN=Object.fromEntries(SECS);
@@ -174,7 +193,7 @@ async function cloudSave(){
   catch(e){backupErr=e.message}
 }
 async function cloudLoad(){const d=await rpc("makra_backup_load",{secret:cfg.stepsKey});return d&&d.data?d:null}
-function applyBackup(data){restoring=true;DATA_KEYS.forEach(k=>{if(data[k]!=null)ls.set(k,data[k])});localStorage.setItem("makra_backupAt",String(Date.now()));location.reload()}
+function applyBackup(data){restoring=true;if(data.steps)ls.set("steps",data.steps);DATA_KEYS.forEach(k=>{if(data[k]!=null)ls.set(k,data[k])});localStorage.setItem("makra_backupAt",String(Date.now()));location.reload()}
 // First start with a code on this phone: offer the cloud copy before anything overwrites it.
 async function firstSync(){
   if(!cfg.stepsKey||localStorage.getItem("makra_backupAt"))return;
@@ -229,24 +248,22 @@ function render(){
     <div class="eaten"><span>Zjedené <b>${kc(t.kcal)}</b></span><span>Cieľ <b>${kc(g.kcal)}</b> kcal</span></div>
     ${cfg.stepsKey?`<div class="sm mut" style="margin-top:8px"><button style="background:none;border:0;color:var(--mut);font:inherit;font-size:inherit;padding:0;cursor:pointer;text-decoration:underline dotted" data-edit-steps>${st!=null?`${st.toLocaleString("sk-SK")} krokov`:"Kroky zatiaľ neprišli"}</button>${bikeGoals&&bikeGoals.bonus?` · +${bikeGoals.bonus} kcal bonus`:""} · <a href="shortcuts://run-shortcut?name=Makr%C3%A1%20kroky" style="color:var(--acc2);text-decoration:none">sync</a> · <button style="background:none;border:0;color:var(--acc2);font:inherit;font-size:inherit;padding:0;cursor:pointer" data-refresh-steps>obnoviť</button>${stepsErr?` · <span style="color:var(--bad)">${esc(stepsErr)}</span>`:""}</div>`:""}
     </div>${day===today?checkinCard():""}
-   <div class="card water"><div class="grow">Voda<br><span class="mut sm">${(wt*0.25).toLocaleString("sk-SK")} l z ${(cfg.water*0.25).toLocaleString("sk-SK")} l</span></div>
-    <button class="mini" data-water="-1" aria-label="Menej vody">−</button><b>${wt} / ${cfg.water}</b><button class="mini acc" data-water="1" aria-label="Pridať pohár">+</button></div>
-   <div class="card water"><div class="grow">Bike<br><span class="mut sm">${bk?`${r1(bk)} km`:`žiadna jazda`}${bikeGoals&&bikeGoals.bikeBonus?` · +${bikeGoals.bikeBonus} kcal`:""}</span></div>
-    ${bk?`<button class="mini" data-bike-clear aria-label="Vymazať">×</button>`:""}<button class="mini acc" data-bike-add aria-label="Pridať jazdu">+</button></div>`;
-  // peptide dose tracker
-  if(prof.usePeptides){
-    const lastDose=peptides.length?peptides[peptides.length-1]:null;
-    const daysAgo=lastDose?Math.floor((new Date(day+"T12:00")-new Date(lastDose+"T12:00"))/864e5):null;
-    const due=lastDose&&daysAgo>=7;
-    h+=`<div class="card water"><div class="grow">Pep<br><span class="mut sm">${lastDose?`${daysAgo===0?"dnes":daysAgo===1?"včera":`pred ${daysAgo} d`}${due?` · <span style="color:var(--bad)">ďalšia dávka</span>`:""}`:"žiadna dávka"}</span></div>
-      <button class="mini acc" data-peptide-dose aria-label="Zaznamenať dávku">+</button></div>`;
-  }
+`;
+  // water / bike / pep in one row
+  const pepD=prof.usePeptides?peptides.filter(x=>x<=day):[], lastDose=pepD.at(-1), daysAgo=lastDose?Math.round((new Date(day+"T12:00")-new Date(lastDose+"T12:00"))/864e5):null, due=lastDose&&daysAgo>=7;
+  const tiles=[`<div class="act"><div class="al">💧 Voda</div><div class="av">${wt}/${cfg.water}</div><div class="as">${(wt*0.25).toLocaleString("sk-SK")} l</div>
+      <div class="ab"><button class="mini" data-water="-1" aria-label="Menej vody">−</button><button class="mini acc" data-water="1" aria-label="Pridať pohár">+</button></div></div>`,
+    `<div class="act"><div class="al">🚲 Bike</div><div class="av">${bk?r1(bk).toLocaleString("sk-SK")+" km":"—"}</div><div class="as">${bikeGoals&&bikeGoals.bikeBonus?`+${bikeGoals.bikeBonus} kcal`:""}</div>
+      <div class="ab">${bk?`<button class="mini" data-bike-clear aria-label="Vymazať jazdu">×</button>`:""}<button class="mini acc" data-bike-add aria-label="Pridať jazdu">+</button></div></div>`];
+  if(prof.usePeptides)tiles.push(`<div class="act"><div class="al">💉 Pep</div><div class="av" style="${due?"color:var(--bad)":""}">${lastDose?daysAgo===0?"dnes":daysAgo===1?"včera":`pred ${daysAgo} d`:"—"}</div><div class="as">${due?"ďalšia dávka":lastDose?`ďalšia o ${7-daysAgo} d`:""}</div>
+      <div class="ab"><button class="mini ${daysAgo===0?"":"acc"}" data-peptide-dose aria-label="${daysAgo===0?"Zrušiť dnešnú dávku":"Zaznamenať dávku"}">${daysAgo===0?"✓":"+"}</button></div></div>`);
+  h+=`<div class="acts" style="grid-template-columns:repeat(${tiles.length},1fr)">${tiles.join("")}</div>`;
   // supplement checklist
   if(supps.length){
     const dayLog=suppLog[day]||{};
     h+=`<div class="sec"><h2>Doplnky</h2><button class="mini" data-supps-edit>upraviť</button></div><div class="card">`;
-    supps.forEach((s,i)=>{const done=!!dayLog[i];
-      h+=`<div class="mrow"><button class="chk ${done?"on":""}" data-supp-check="${i}" aria-label="${s.name}"></button><div class="grow"><div class="n">${esc(s.name)}</div><div class="mut sm">${esc(s.note||"")}${s.time?` · ${s.time}`:""}</div></div></div>`;
+    supps.forEach(s=>{const done=!!dayLog[s.id];
+      h+=`<div class="mrow"><button class="chk ${done?"on":""}" data-supp-check="${esc(s.id)}" aria-label="${esc(s.name)}"></button><div class="grow"><div class="n">${esc(s.name)}</div><div class="mut sm">${esc(s.note||"")}${s.time?` · ${s.time}`:""}</div></div></div>`;
     });
     h+=`</div>`;
   }
@@ -549,9 +566,10 @@ function search(){
 }
 const row=(k,p)=>`<div class="res" data-pick="${esc(k)}">${p.img?`<img class="ph" src="${esc(p.img)}" alt="" loading="lazy">`:`<div class="ph"></div>`}<div class="grow"><div style="font-weight:600">${esc(p.name)}</div><div class="mut sm">${esc(p.brand||"")} · ${p.per.kcal!=null?Math.round(p.per.kcal)+" kcal/100 g":"bez hodnôt"}</div></div></div>`;
 function showLocal(s){
-  s=s.trim().toLowerCase();
-  const keys=s?Object.keys(products).filter(k=>(products[k].name+" "+(products[k].brand||"")).toLowerCase().includes(s)):recent.filter(k=>products[k]);
-  const ml=!building&&s?Object.values(meals).filter(m=>m.name.toLowerCase().includes(s)):[];
+  s=norm(s.trim());
+  const words=s.split(/\s+/).filter(Boolean), hit=t=>{t=norm(t);return words.every(w=>t.includes(w))};
+  const keys=s?Object.keys(products).filter(k=>hit(products[k].name+" "+(products[k].brand||""))):recent.filter(k=>products[k]);
+  const ml=!building&&s?Object.values(meals).filter(m=>hit(m.name)):[];
   $("#sres").innerHTML=(ml.length?`<h2>Moje jedlá</h2><div class="card">${ml.map(m=>`<div class="res" data-meal="${esc(m.id)}"><div class="ph"></div><div class="grow"><div style="font-weight:600">${esc(m.name)}</div><div class="mut sm">${Math.round(mealTotal(m).kcal)} kcal</div></div></div>`).join("")}</div>`:"")
     +(keys.length?`<h2>${s?"Tvoje produkty":"Naposledy"}</h2><div class="card">${keys.slice(0,30).map(k=>row(k,products[k])).join("")}</div>`:"")+`<div id="rres"></div>`;
 }
@@ -616,18 +634,24 @@ function checkinCard(){
     <p style="margin:10px 0">${same?`Ideš podľa plánu, nechaj <b>${prof.kcal} kcal</b>.`:`Navrhujem <b>${pl.kcal.toLocaleString("sk-SK")} kcal</b> denne (teraz ${prof.kcal}, ${pl.diff>0?"+":""}${pl.diff}).`}${pl.floored?` <span class="mut sm">Nižšie nejdem, je to tvoje minimum.</span>`:""}</p>
     <div style="display:flex;gap:8px">${same?`<button class="btn" style="flex:1" data-checkin="0">OK</button>`:`<button class="btn" style="flex:1" data-checkin="1">Prijať</button><button class="btn g" style="flex:1" data-checkin="0">Teraz nie</button>`}</div></div>`;
 }
+// Trend weight: exponentially smoothed, so daily water swings don't show as gains/losses.
+function trendOf(ws){let t=null,prev=null;return ws.map(([d,w])=>{if(t==null)t=w;else{const gap=Math.max(1,(new Date(d)-new Date(prev))/864e5);t+= (1-Math.pow(.9,gap))*(w-t)}prev=d;return [d,t]})}
 function weightChart(){
-  const ws=Object.entries(weights).sort().slice(-60);if(ws.length<2)return "";
-  const W=320,H=120,t0=new Date(ws[0][0]),span=Math.max(1,(new Date(ws.at(-1)[0])-t0)/864e5),
-    lo=Math.min(...ws.map(x=>x[1]))-.5,hi=Math.max(...ws.map(x=>x[1]))+.5,
-    X=d=>8+(new Date(d)-t0)/864e5/span*(W-16),Y=w=>8+(hi-w)/(hi-lo)*(H-16);
-  const pts=ws.map(([d,w])=>`${X(d).toFixed(1)},${Y(w).toFixed(1)}`).join(" ");
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin-top:10px" role="img" aria-label="Graf váhy">
-    <polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>
-    ${ws.map(([d,w])=>`<circle cx="${X(d).toFixed(1)}" cy="${Y(w).toFixed(1)}" r="3.5" fill="var(--acc2)"/>`).join("")}
+  const all=Object.entries(weights).sort(), tr=trendOf(all), ws=all.slice(-60), ts=tr.slice(-60);if(ws.length<2)return "";
+  const W=320,H=140,t0=new Date(ws[0][0]),span=Math.max(1,(new Date(ws.at(-1)[0])-t0)/864e5),
+    vals=ws.map(x=>x[1]).concat(ts.map(x=>x[1])),lo=Math.min(...vals)-.5,hi=Math.max(...vals)+.5,
+    X=d=>8+(new Date(d)-t0)/864e5/span*(W-16),Y=w=>8+(hi-w)/(hi-lo)*(H-24);
+  const pts=a=>a.map(([d,w])=>`${X(d).toFixed(1)},${Y(w).toFixed(1)}`).join(" ");
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin-top:10px" role="img" aria-label="Graf váhy a trendu">
+    <polyline points="${pts(ws)}" fill="none" stroke="var(--mut)" stroke-opacity=".35" stroke-width="1"/>
+    ${ws.map(([d,w])=>`<circle cx="${X(d).toFixed(1)}" cy="${Y(w).toFixed(1)}" r="3" fill="var(--mut)" fill-opacity=".6"/>`).join("")}
+    <polyline points="${pts(ts)}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
     <text x="8" y="${H-2}" fill="var(--mut)" font-size="10">${new Date(ws[0][0]).toLocaleDateString("sk-SK",{day:"numeric",month:"numeric"})}</text>
-    <text x="${W-8}" y="${H-2}" fill="var(--mut)" font-size="10" text-anchor="end">${new Date(ws.at(-1)[0]).toLocaleDateString("sk-SK",{day:"numeric",month:"numeric"})}</text></svg>`;
+    <text x="${W-8}" y="${H-2}" fill="var(--mut)" font-size="10" text-anchor="end">${new Date(ws.at(-1)[0]).toLocaleDateString("sk-SK",{day:"numeric",month:"numeric"})}</text></svg>
+    <div class="calleg"><i style="background:var(--mut);opacity:.6"></i>váženie <i style="background:var(--acc);margin-left:10px"></i>trend: <b style="color:var(--txt)">${fmt(tr.at(-1)[1])} kg</b></div>
+    <p class="mut sm" style="margin:2px 0 0">Trend vyhládza výkyvy vody a soli. Sleduj jeho smer, nie denné čísla.</p>`;
 }
+function syncW(){const l=Object.entries(weights).sort().at(-1);if(l){prof.w=l[1];ls.set("profile",prof)}}
 function overview(){
   const today=iso(new Date()), last=Object.entries(weights).sort().at(-1), rb=realBurn();
   const week=[...Array(7)].map((_,i)=>addDays(today,i-6)), dd=week.map(d=>({d,t:sum(log[d]||[]),g:dayGoals(d),n:(log[d]||[]).length}));
@@ -636,7 +660,8 @@ function overview(){
   const wsAll=Object.entries(weights).sort(), lostKg=wsAll.length>1?wsAll[0][1]-wsAll.at(-1)[1]:null;
   open(head("Prehľad")+`<div class="in">${lostKg!=null?`<div class="card tot" style="margin-bottom:6px"><div class="lost">${lostKg>=0?"−":"+"}${fmt(Math.abs(lostKg))} kg</div>
     <div class="mut sm">od začiatku (${fmt(wsAll[0][1])} kg, ${new Date(wsAll[0][0]+"T12:00").toLocaleDateString("sk-SK")}) · teraz ${fmt(wsAll.at(-1)[1])} kg</div></div>`:""}<h2 style="margin-top:${lostKg!=null?"20px":"0"}">Váha</h2>
-   <div style="display:flex;gap:8px"><input type="text" inputmode="decimal" id="wkg" placeholder="kg" value="${weights[today]??""}"><button class="btn" data-save-weight>Uložiť</button></div>
+   <div style="display:flex;gap:8px"><input type="text" inputmode="decimal" id="wkg" placeholder="${day===today?"kg dnes":"kg – "+new Date(day+"T12:00").toLocaleDateString("sk-SK",{day:"numeric",month:"numeric"})}" value="${weights[day]??""}"><button class="btn" data-save-weight>Uložiť</button></div>
+   ${day!==today?`<p class="sm" style="color:var(--c);margin:6px 0 0">Ukladáš váhu pre ${new Date(day+"T12:00").toLocaleDateString("sk-SK",{weekday:"long",day:"numeric",month:"numeric"})}.</p>`:""}
    <p class="mut sm">${last?`Posledná: ${fmt(last[1])} kg (${new Date(last[0]).toLocaleDateString("sk-SK")})`:"Zatiaľ žiadne váženie."} Najpresnejšie je ráno nalačno.</p>
    ${weightChart()}
    ${Object.keys(weights).length?`<details><summary>Všetky váženia</summary><div class="card">${Object.entries(weights).sort().reverse().map(([d,w])=>`<div class="mrow"><div class="grow">${new Date(d).toLocaleDateString("sk-SK")}</div><b>${fmt(w)} kg</b><button class="mini" data-del-weight="${d}" aria-label="Zmazať">×</button></div>`).join("")}</div></details>`:""}
@@ -667,7 +692,7 @@ function calendarSummary(offset=0){
   let startDay=(first.getDay()+6)%7; // 0=Mon
 
   // collect all tracked items: supps + peptides
-  const items=supps.map((s,i)=>({name:s.name,type:"supp",idx:i}));
+  const items=supps.map(s=>({name:s.name,type:"supp",idx:s.id}));
   if(prof.usePeptides)items.push({name:"Pep",type:"pep",idx:-1});
 
   // assign colors
@@ -777,7 +802,7 @@ function readProfile(){
   prof.pkg=num($("#ppk").value)??1.8;prof.fatPct=Math.min(60,num($("#pfp").value)??25);ls.set("profile",prof);showCalc();
 }
 function suppsEditor(){
-  let list=[...supps];
+  let list=supps.map(x=>({...x}));
   const render=()=>`${list.map((s,i)=>`<div class="mrow">
     <div class="grow"><input type="text" value="${esc(s.name)}" data-si="${i}" data-sf="name" placeholder="Názov" style="margin-bottom:4px">
     <div class="g2"><div><input type="text" value="${esc(s.note||"")}" data-si="${i}" data-sf="note" placeholder="Dávka / poznámka"></div>
@@ -789,7 +814,7 @@ function suppsEditor(){
   const el=$("#seditor");
   el.addEventListener("input",e=>{const{si,sf}=e.target.dataset;if(si!=null)list[si][sf]=e.target.value});
   el.addEventListener("click",e=>{const d=e.target.dataset;
-    if("addSupp" in d){list.push({name:"",note:"",time:""});el.innerHTML=render()}
+    if("addSupp" in d){list.push({id:"s"+Date.now(),name:"",note:"",time:""});el.innerHTML=render()}
     else if("delSupp" in d){list.splice(+d.delSupp,1);el.innerHTML=render()}
     else if("saveSupps" in d){supps.splice(0,supps.length,...list.filter(s=>s.name.trim()));ls.set("supps",supps);close()}
   });
@@ -801,25 +826,30 @@ function applyTheme(){
 }
 function setAccent(c){cfg={...cfg,acc:c};ls.set("cfg",cfg);applyTheme();
   sheet.querySelectorAll("[data-color]").forEach(x=>x.classList.toggle("on",x.dataset.color===c));const p=$("#accpick");if(p&&p.value!==c)p.value=c}
+let setTab="prof";
 function settings(){
   const at=+localStorage.getItem("makra_backupAt")||0;
-  open(head("Nastavenia")+`<div class="in"><div id="prof">${profileHtml()}</div>
-   <h2>Farba appky</h2><div class="colors">${COLORS.map(c=>`<button class="sw ${(cfg.acc||DEF_ACC)===c?"on":""}" style="background:${c}" data-color="${c}" aria-label="Farba ${c}"></button>`).join("")}
+  const tab=(id,html)=>`<section data-tab="${id}" style="${setTab===id?"":"display:none"}">${html}</section>`;
+  open(head("Nastavenia")+`<div class="in"><div class="stabs">${[["prof","Profil"],["app","Vzhľad"],["supp","Doplnky"],["acc","Záloha"]].map(([k,l])=>`<button class="chip ${setTab===k?"on":""}" data-stab="${k}">${l}</button>`).join("")}</div>
+   ${tab("prof",`<div id="prof">${profileHtml()}</div>`)}
+   ${tab("app",`<h2 style="margin-top:10px">Farba appky</h2><div class="colors">${COLORS.map(c=>`<button class="sw ${(cfg.acc||DEF_ACC)===c?"on":""}" style="background:${c}" data-color="${c}" aria-label="Farba ${c}"></button>`).join("")}
      <input type="color" id="accpick" value="${cfg.acc||DEF_ACC}" aria-label="Vlastná farba"></div>
-   <h2>Voda</h2><label>Denný cieľ (poháre po 250 ml)</label><input type="number" inputmode="numeric" id="wg" value="${cfg.water}">
-   <h2>Tajný kód (kroky a záloha)</h2><input type="password" id="sk" value="${esc(cfg.stepsKey||"")}" autocomplete="off"><button class="mini" type="button" style="margin-top:8px" onclick="const i=this.previousElementSibling;i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Zobraziť':'Skryť'">Zobraziť</button>
-   <p class="mut sm">Ten istý kód ako v skratke na kroky. S ním sa dáta automaticky zálohujú do tvojej databázy.
-   ${cfg.stepsKey?(backupErr?`<span style="color:var(--bad)">Záloha zlyhala: ${esc(backupErr)}</span>`:at?`Posledná záloha: ${new Date(at).toLocaleString("sk-SK")}.`:"Záloha ešte neprebehla."):""}</p>
-   ${cfg.stepsKey?`<button class="btn g w" data-cloud-restore>Obnoviť dáta zo zálohy v cloude</button>`:""}
-   <h2>Čítanie etikiet a fotiek (Gemini)</h2><label>API kľúč</label><input type="password" id="ck" value="${esc(cfg.key)}" placeholder="AIza…" autocomplete="off"><button class="mini" type="button" style="margin-top:8px" onclick="const i=this.previousElementSibling;i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Zobraziť':'Skryť'">Zobraziť</button>
-   <label>Model</label><input type="text" id="cm" value="${esc(cfg.model)}">
-   <p class="mut sm">Kľúč ostáva len v tomto telefóne a posiela sa iba Googlu pri čítaní fotky.</p>
-   <button class="btn w" style="margin-top:10px" data-save-settings>Uložiť</button>
-   <h2>Doplnky a lieky</h2>
-   <p class="mut sm">${supps.length?`${supps.length} doplnkov nastavených.`:"Žiadne doplnky. Pridaj si vitamíny, lieky alebo čokoľvek čo bereš denne."}</p>
-   <button class="btn g w" data-supps-edit>Upraviť doplnky</button>
-   <h2>Záloha do súboru</h2>
-   <div style="display:flex;gap:8px"><button class="btn g" style="flex:1" data-export>Stiahnuť zálohu</button><label class="btn g" style="flex:1;margin:0;text-align:center;color:var(--txt)">Obnoviť zo súboru<input type="file" id="imp" accept="application/json" hidden></label></div></div>`);
+     <h2>Voda</h2><label>Denný cieľ (poháre po 250 ml)</label><input type="number" inputmode="numeric" id="wg" value="${cfg.water}">
+     <p class="mut sm">Ukladá sa samo.</p>`)}
+   ${tab("supp",`<h2 style="margin-top:10px">Doplnky a lieky</h2>
+     <p class="mut sm">${supps.length?`${supps.length} doplnkov nastavených.`:"Žiadne doplnky. Pridaj si vitamíny, lieky alebo čokoľvek čo bereš denne."}</p>
+     <button class="btn g w" data-supps-edit>Upraviť doplnky</button>`)}
+   ${tab("acc",`<h2 style="margin-top:10px">Tajný kód (kroky a záloha)</h2><input type="password" id="sk" value="${esc(cfg.stepsKey||"")}" autocomplete="off"><button class="mini" type="button" style="margin-top:8px" onclick="const i=this.previousElementSibling;i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Zobraziť':'Skryť'">Zobraziť</button>
+     <p class="mut sm">Ten istý kód ako v skratke na kroky. S ním sa dáta automaticky zálohujú do tvojej databázy.
+     ${cfg.stepsKey?(backupErr?`<span style="color:var(--bad)">Záloha zlyhala: ${esc(backupErr)}</span>`:at?`Posledná záloha: ${new Date(at).toLocaleString("sk-SK")}.`:"Záloha ešte neprebehla."):""}</p>
+     ${cfg.stepsKey?`<button class="btn g w" data-cloud-restore>Obnoviť poslednú zálohu z cloudu</button><button class="btn g w" style="margin-top:8px" data-cloud-hist>Staršie zálohy (14 dní)</button><div id="hist"></div>`:""}
+     <h2>Čítanie etikiet a fotiek (Gemini)</h2><label>API kľúč</label><input type="password" id="ck" value="${esc(cfg.key)}" placeholder="AIza…" autocomplete="off"><button class="mini" type="button" style="margin-top:8px" onclick="const i=this.previousElementSibling;i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Zobraziť':'Skryť'">Zobraziť</button>
+     <label>Model</label><input type="text" id="cm" value="${esc(cfg.model)}">
+     <p class="mut sm">Kľúč ostáva len v tomto telefóne a posiela sa iba Googlu pri čítaní fotky.</p>
+     <button class="btn w" style="margin-top:10px" data-save-settings>Uložiť kód a kľúč</button>
+     <h2>Záloha do súboru</h2>
+     <div style="display:flex;gap:8px"><button class="btn g" style="flex:1" data-export>Stiahnuť zálohu</button><label class="btn g" style="flex:1;margin:0;text-align:center;color:var(--txt)">Obnoviť zo súboru<input type="file" id="imp" accept="application/json" hidden></label></div>`)}</div>`);
+  $("#wg").oninput=e=>{const v=Math.round(num(e.target.value)||0);if(v>=1){cfg={...cfg,water:v};ls.set("cfg",cfg)}};
   wireProfile();$("#accpick").oninput=e=>setAccent(e.target.value);
   $("#imp").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!d.log||!d.products)throw 0;
     if(!confirm("Nahradiť súčasné dáta zálohou?"))return;applyBackup(d)}).catch(()=>alert("Toto nie je záloha z Makrá."))};
@@ -851,6 +881,18 @@ document.addEventListener("click",async ev=>{
     ls.set("recent",recent);batch=[];if(building)return openBuilder();close();
   }
   else if("color" in d)setAccent(d.color);
+  else if("stab" in d){setTab=d.stab;sheet.querySelectorAll("[data-stab]").forEach(c=>c.classList.toggle("on",c.dataset.stab===setTab));sheet.querySelectorAll("section[data-tab]").forEach(x=>x.style.display=x.dataset.tab===setTab?"":"none")}
+  else if("cloudHist" in d){
+    const box=$("#hist");box.innerHTML=`<p class="mut"><span class="spin"></span>Načítavam…</p>`;
+    try{const l=await rpc("makra_backup_list",{secret:cfg.stepsKey})||[];
+      box.innerHTML=l.length?`<div class="card" style="margin-top:8px">${l.map(x=>`<div class="mrow"><div class="grow">${new Date(x.day+"T12:00").toLocaleDateString("sk-SK",{weekday:"short",day:"numeric",month:"numeric"})}<div class="mut sm">uložené ${new Date(x.updated_at).toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit"})}</div></div><button class="mini" data-hist-day="${esc(x.day)}">Obnoviť</button></div>`).join("")}</div>`:`<p class="mut sm">Zatiaľ žiadne staršie zálohy. Pribúdajú každý deň.</p>`}
+    catch(e){box.innerHTML=`<div class="msg err">Staršie zálohy nefungujú (${esc(e.message)}). Treba spustiť nové SQL v Supabase.</div>`}
+  }
+  else if("histDay" in d){
+    try{const b=await rpc("makra_backup_load_day",{secret:cfg.stepsKey,p_day:d.histDay});
+      if(b&&b.data&&confirm(`Obnoviť zálohu z ${new Date(d.histDay+"T12:00").toLocaleDateString("sk-SK")}? Súčasné dáta v telefóne sa nahradia.`))applyBackup(b.data)}
+    catch(e){alert("Záloha sa nenačítala: "+e.message)}
+  }
   else if("scan" in d){batch=[];if(!sheet.classList.contains("open"))sec=defaultSec();scan()}
   else if("search" in d)search();
   else if("new" in d)editProduct({name:"",brand:"",per:{}});
@@ -860,7 +902,8 @@ document.addEventListener("click",async ev=>{
   else if("code" in d){const c=$("#code").value.trim();validCode(c)?(stopScan(),lookup(c)):alert("Kód má mať 8 až 14 číslic.")}
   else if("g" in d){$("#grams").value=r1(+d.g);$("#grams").oninput()}
   else if("add" in d)addCur();
-  else if("remove" in d){log[day].splice(cur?.editIdx??mealCur.editIdx,1);ls.set("log",log);close()}
+  else if("remove" in d){const dd=day,i=cur?.editIdx??mealCur.editIdx,[e]=log[dd].splice(i,1);ls.set("log",log);close();
+    toast(`Odstránené: ${e.name}`,()=>{(log[dd]=log[dd]||[]).splice(i,0,e);ls.set("log",log);render()})}
   else if("editProduct" in d)editProduct(cur.p);
   else if("saveProduct" in d)saveProduct();
   else if("photo" in d)$("#photo").click();
@@ -915,10 +958,10 @@ document.addEventListener("click",async ev=>{
   // weight
   else if("saveWeight" in d){
     const w=num($("#wkg").value);if(!w||w<25||w>350)return alert("Zadaj váhu v kg.");
-    weights[iso(new Date())]=r1(w);ls.set("weights",weights);
-    prof.w=Object.entries(weights).sort().at(-1)[1];ls.set("profile",prof);overview();
+    weights[day]=r1(w);ls.set("weights",weights);syncW();overview();
   }
-  else if("delWeight" in d){delete weights[d.delWeight];ls.set("weights",weights);overview()}
+  else if("delWeight" in d){const k=d.delWeight,old=weights[k];delete weights[k];ls.set("weights",weights);syncW();overview();
+    toast("Váženie zmazané",()=>{weights[k]=old;ls.set("weights",weights);syncW();overview()})}
   // settings
   else if("psex" in d||"psteps" in d||"pbike" in d||"ppep" in d||"prate" in d){
     if("prate" in d)prof.rate=+d.prate;
@@ -926,10 +969,12 @@ document.addEventListener("click",async ev=>{
     $("#prof").innerHTML=profileHtml();wireProfile();
   }
   else if("peptideDose" in d){
-    peptides.push(day);ls.set("peptides",peptides);render();
+    if(peptides.includes(day)){peptides=peptides.filter(x=>x!==day);ls.set("peptides",peptides);render();
+      const dd=day;toast("Dávka zrušená",()=>{peptides=[...new Set([...peptides,dd])].sort();ls.set("peptides",peptides);render()})}
+    else{peptides=[...new Set([...peptides,day])].sort();ls.set("peptides",peptides);render()}
   }
   else if("suppCheck" in d){
-    const dl=suppLog[day]=suppLog[day]||{}, i=d.suppCheck;dl[i]=!dl[i];if(!dl[i])delete dl[i];ls.set("suppLog",suppLog);render();
+    const dl=suppLog[day]=suppLog[day]||{}, i=d.suppCheck;/* supplement id */dl[i]=!dl[i];if(!dl[i])delete dl[i];ls.set("suppLog",suppLog);render();
   }
   else if("calendar" in d){calendarSummary()}
   else if("calNav" in d){calendarSummary(+d.calNav)}
@@ -947,12 +992,15 @@ document.addEventListener("click",async ev=>{
     catch(e){alert("Záloha sa nenačítala: "+e.message)}
     t.disabled=false;t.textContent="Obnoviť dáta zo zálohy v cloude";
   }
-  else if("export" in d){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(Object.fromEntries(DATA_KEYS.map(k=>[k,ls.get(k,null)])),null,1)],{type:"application/json"}));a.download=`makra-${iso(new Date())}.json`;a.click()}
+  else if("export" in d){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({...Object.fromEntries(DATA_KEYS.map(k=>[k,ls.get(k,null)])),steps},null,1)],{type:"application/json"}));a.download=`makra-${iso(new Date())}.json`;a.click()}
 });
 $("#dayT").onclick=()=>dayPicker();
 $("#photo").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)readLabel(f)};
 $("#mealphoto").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)estimate(f)};
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncSteps();else if(dirtyT)cloudSave()});
+let lastToday=iso(new Date());
+function rollDay(){const t=iso(new Date());if(t===lastToday)return;if(day===lastToday){day=t;sec=defaultSec()}lastToday=t;if(!sheet.classList.contains("open"))render()}
+setInterval(()=>{if(document.visibilityState==="visible")rollDay()},60000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){rollDay();syncSteps()}else if(dirtyT)cloudSave()});
 applyTheme();render();syncSteps();firstSync();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
