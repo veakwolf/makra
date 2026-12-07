@@ -185,7 +185,11 @@ async function firstSync(){
 
 // ---------- day goals: your calories, macros from your weight (+ steps if enabled)
 const STEP_BASE=3000,STEP_KCAL=0.0004,BIKE_KCAL_PER_KM=0.225;
-const PEPTIDE_PKG=2.2; // g/kg protein on GLP-1 to preserve muscle
+const PEPTIDE_PKG=2.0; // g/kg of goal weight on GLP-1 to preserve muscle
+// Protein is counted from the goal weight (or a healthy weight for your height), not the current one,
+// because extra body fat does not need extra protein.
+const healthyW=pr=>pr.h?Math.round(25*(pr.h/100)**2):null;
+const refW=pr=>Math.min(pr.w,pr.goalW||healthyW(pr)||pr.w);
 let prof={sex:"m",age:null,h:null,w:null,kcal:null,pkg:1.8,fatPct:25,useSteps:false,useBike:false,usePeptides:false,...ls.get("profile",{})};
 function computeGoals(pr,st,bk){
   if(!pr.kcal||!pr.w)return null;
@@ -193,8 +197,8 @@ function computeGoals(pr,st,bk){
   const bikeBonus=pr.useBike&&bk?Math.round(bk*BIKE_KCAL_PER_KM*pr.w):0;
   const bonus=stepBonus+bikeBonus, kcal=pr.kcal+bonus,
     pkg=pr.usePeptides?Math.max(pr.pkg,PEPTIDE_PKG):pr.pkg,
-    p=Math.round(pr.w*pkg), f=Math.round(kcal*pr.fatPct/100/9), c=Math.max(0,Math.round((kcal-p*4-f*9)/4));
-  return {bonus,stepBonus,bikeBonus,kcal,p,c,f,pkg};
+    ref=refW(pr), p=Math.round(ref*pkg), f=Math.round(kcal*pr.fatPct/100/9), c=Math.max(0,Math.round((kcal-p*4-f*9)/4));
+  return {bonus,stepBonus,bikeBonus,kcal,p,c,f,pkg,ref};
 }
 const bmrOf=pr=>pr.age&&pr.h&&pr.w?Math.round(10*pr.w+6.25*pr.h-5*pr.age+(pr.sex==="f"?-161:5)):null;
 function dayGoals(d){const r=computeGoals(prof,steps[d],bike[d]);return r?{kcal:r.kcal,p:r.p,c:r.c,f:r.f}:goals}
@@ -706,17 +710,19 @@ function profileHtml(){
    <div class="chips">${ch("psex","m",prof.sex,"Muž")}${ch("psex","f",prof.sex,"Žena")}</div>
    <div class="g2" style="grid-template-columns:1fr 1fr 1fr"><div><label>Vek</label><input type="number" inputmode="numeric" id="pa" value="${prof.age??""}"></div>
    <div><label>Výška (cm)</label><input type="text" inputmode="decimal" id="ph" value="${prof.h??""}"></div><div><label>Váha (kg)</label><input type="text" inputmode="decimal" id="pw" value="${prof.w??""}"></div></div>
+   <label>Cieľová váha (kg)</label><input type="text" inputmode="decimal" id="pgw" value="${prof.goalW??""}" placeholder="${healthyW(prof)?"napr. "+healthyW(prof):""}">
+   <p class="mut sm" style="margin:6px 0 0">Z nej sa počítajú bielkoviny. Keď ju nezadáš, použije sa zdravá váha pre tvoju výšku${healthyW(prof)?` (${healthyW(prof)} kg)`:""}.</p>
    <p class="mut sm" style="margin:6px 0 0">Váha sa aktualizuje sama, keď sa zvážiš v Prehľade.</p>
    <h2>Denný príjem</h2>
    <label>Kalórie (kcal)</label><input type="number" inputmode="numeric" id="pkc" value="${prof.kcal??""}" placeholder="napr. 2200">
-   <div class="g2"><div><label>Bielkoviny (g na kg váhy)</label><input type="text" inputmode="decimal" id="ppk" value="${prof.pkg}"></div>
+   <div class="g2"><div><label>Bielkoviny (g na kg cieľovej váhy)</label><input type="text" inputmode="decimal" id="ppk" value="${prof.pkg}"></div>
    <div><label>Tuky (% z kalórií)</label><input type="number" inputmode="numeric" id="pfp" value="${prof.fatPct}"></div></div>
    <label>Tempo chudnutia (kg za týždeň)</label><div class="chips">${RATES.map(([v,l])=>ch("prate",v,prof.rate||.5,l)).join("")}</div>
    <p class="mut sm" style="margin:2px 0 0">Podľa tempa ti appka pri nedeľnom vážení navrhne nové kalórie.</p>
    <label>Kroky z iPhonu</label><div class="chips">${ch("psteps",1,prof.useSteps?1:0,"Pripočítať ku kalóriám")}${ch("psteps",0,prof.useSteps?1:0,"Nepripočítavať")}</div>
    <label>Bicykel (e-bike)</label><div class="chips">${ch("pbike",1,prof.useBike?1:0,"Pripočítať ku kalóriám")}${ch("pbike",0,prof.useBike?1:0,"Nepripočítavať")}</div>
    <label>Peptidy (GLP-1)</label><div class="chips">${ch("ppep",1,prof.usePeptides?1:0,"Používam (Reta / Ozempic)")}${ch("ppep",0,prof.usePeptides?1:0,"Nepoužívam")}</div>
-   ${prof.usePeptides?`<p class="mut sm" style="margin:2px 0 0">Bielkoviny automaticky min ${PEPTIDE_PKG} g/kg na ochranu svalov.</p>`:""}
+   ${prof.usePeptides?`<p class="mut sm" style="margin:2px 0 0">Bielkoviny automaticky min ${PEPTIDE_PKG} g na kg cieľovej váhy na ochranu svalov.</p>`:""}
    <div id="calc"></div>`;
 }
 function showCalc(){
@@ -726,14 +732,14 @@ function showCalc(){
     <div class="kc"><b>${r.kcal}</b><span class="mut">kcal dnes</span></div>
     ${r.bonus?`<div class="mut sm">${prof.kcal} kcal${r.stepBonus?` + ${r.stepBonus} za kroky`:""} ${r.bikeBonus?` + ${r.bikeBonus} za bicykel`:""}</div>`:""}
     <div class="mac"><div>Bielkoviny<b>${r.p} g</b></div><div>Sacharidy<b>${r.c} g</b></div><div>Tuky<b>${r.f} g</b></div></div>
-    <p class="mut sm" style="margin:10px 0 0">Bielkoviny ${r.pkg} g × ${prof.w} kg${prof.usePeptides&&r.pkg>prof.pkg?" (peptidy ↑)":""}, tuky ${prof.fatPct} % kalórií, zvyšok sacharidy.${r.c===0?` <span style="color:var(--bad)">Na sacharidy nezostalo nič, zvýš kalórie alebo zníž bielkoviny či tuky.</span>`:""}</p>
+    <p class="mut sm" style="margin:10px 0 0">Bielkoviny ${r.pkg} g × ${r.ref} kg (${prof.goalW?"cieľová váha":r.ref<prof.w?"zdravá váha pre tvoju výšku":"tvoja váha"})${prof.usePeptides&&r.pkg>prof.pkg?" (peptidy ↑)":""}, tuky ${prof.fatPct} % kalórií, zvyšok sacharidy.${r.c===0?` <span style="color:var(--bad)">Na sacharidy nezostalo nič, zvýš kalórie alebo zníž bielkoviny či tuky.</span>`:""}</p>
     ${bmr?`<p class="mut sm" style="margin:6px 0 0">Bazálny metabolizmus (spotreba v úplnom pokoji): asi ${bmr} kcal.${prof.kcal<bmr?` <span style="color:var(--bad)">Zadané kalórie sú pod ním, dlhodobo to nie je dobré.</span>`:""}</p>`:""}
     <p class="mut sm" style="margin:6px 0 0">Ukladá sa samo a hneď platí.</p></div>`
    :`<p class="mut sm">Zadaj váhu a kalórie a dopočítam ti bielkoviny, sacharidy a tuky.</p>`;
 }
-function wireProfile(){["#pa","#ph","#pw","#pkc","#ppk","#pfp"].forEach(q=>$(q).oninput=readProfile);showCalc()}
+function wireProfile(){["#pa","#ph","#pw","#pgw","#pkc","#ppk","#pfp"].forEach(q=>$(q).oninput=readProfile);showCalc()}
 function readProfile(){
-  prof.age=num($("#pa").value);prof.h=num($("#ph").value);prof.w=num($("#pw").value);prof.kcal=num($("#pkc").value);
+  prof.age=num($("#pa").value);prof.h=num($("#ph").value);prof.w=num($("#pw").value);prof.goalW=num($("#pgw").value);prof.kcal=num($("#pkc").value);
   prof.pkg=num($("#ppk").value)??1.8;prof.fatPct=Math.min(60,num($("#pfp").value)??25);ls.set("profile",prof);showCalc();
 }
 function suppsEditor(){
