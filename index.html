@@ -22,6 +22,11 @@ h1,h2,h3,.btn,.big,.kc b,.stat b{font-family:var(--disp)}
 header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px}
 header h1{margin:0;font-size:20px;font-weight:800;flex:1;text-align:center;letter-spacing:-.01em}
 .ib{background:none;border:0;border-radius:12px;width:44px;height:44px;font-size:22px;color:var(--mut)}
+.ib.arr{width:60px;height:52px;font-size:40px;line-height:1;color:var(--txt);background:var(--card)}
+.bq{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}.bq:last-child{border:0}.bq input[type=text]{width:76px;padding:8px;flex:none}
+.lost{font-family:var(--disp);font-size:34px;font-weight:800;letter-spacing:-.02em;color:var(--acc)}
+.colors{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}.sw{width:40px;height:40px;border-radius:50%;border:3px solid transparent}.sw.on{border-color:var(--txt)}
+input[type=color]{width:48px;height:44px;border:0;padding:0;background:none;border-radius:10px}
 main{padding:16px 16px calc(110px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
 .card{background:var(--card);border-radius:14px;overflow:hidden}
 .tot{padding:18px}
@@ -96,7 +101,7 @@ details{margin-top:10px}summary{color:var(--acc);cursor:pointer;padding:8px 0}
 </style>
 </head>
 <body>
-<header><button class="ib" data-day="-1" aria-label="Predchádzajúci deň">‹</button><h1 id="dayT">Dnes</h1><button class="ib" data-day="1" aria-label="Ďalší deň">›</button><button class="ib" data-open-settings aria-label="Nastavenia">⚙</button></header>
+<header><button class="ib arr" data-day="-1" aria-label="Predchádzajúci deň">‹</button><h1 id="dayT">Dnes</h1><button class="ib arr" data-day="1" aria-label="Ďalší deň">›</button><button class="ib" data-open-settings aria-label="Nastavenia">⚙</button></header>
 <main id="main"></main>
 <div class="dock"><button class="btn" data-scan>Skenovať</button><button class="btn g" data-addmenu>Pridať</button><button class="btn g" data-overview>Prehľad</button></div>
 <div class="sheet" id="sheet"></div>
@@ -303,14 +308,41 @@ function addMenu(k){
 // ---------- scanner
 let scanCtl=null;
 function stopScan(){try{scanCtl?.stop()}catch(e){}scanCtl=null}
+// Multi-scan: camera stays open, each code is looked up and queued with its default grams.
+let batch=[],lastCode="",lastAt=0;
+async function fetchProduct(code){
+  if(products[code])return products[code];
+  const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?lc=sk&fields=code,product_name,product_name_sk,product_name_cs,generic_name,brands,quantity,product_quantity,serving_quantity,nutriments,ingredients_text_sk,ingredients_text_cs,ingredients_text,allergens_tags,image_front_small_url`);
+  if(r.status!==404&&!r.ok)throw new Error("HTTP "+r.status);
+  const j=await r.json();if(j.status===1&&j.product){const p=fromOFF(j.product,code);if(p.per.kcal!=null){products[code]=p;ls.set("products",products);return p}}
+  return null;
+}
+async function batchAdd(code){
+  const now=Date.now();if(code===lastCode&&now-lastAt<2500)return;lastCode=code;lastAt=now;
+  navigator.vibrate?.(60);
+  const it={code,p:null,g:null,st:"load"};batch.push(it);drawBatch();
+  try{it.p=await fetchProduct(code);it.st=it.p?"ok":"none";if(it.p)it.g=it.p.serving||100}catch(e){it.st="err"}
+  drawBatch();
+}
+function drawBatch(){
+  const box=$("#blist");if(!box)return;
+  const ok=batch.filter(x=>x.st==="ok"&&x.g>0), t=sum(ok.map(x=>calc(x.p.per,x.g)));
+  box.innerHTML=batch.length?`<h2>Naskenované (${batch.length})</h2><div class="card">${batch.map((x,i)=>`<div class="bq"><div class="grow"><div style="font-weight:600">${x.p?esc(x.p.name):esc(x.code)}</div>
+    <div class="mut sm">${x.st==="load"?`<span class="spin"></span>hľadám…`:x.st==="ok"?`${Math.round(calc(x.p.per,x.g||0).kcal)} kcal`:x.st==="err"?`<span style="color:var(--bad)">chyba siete</span>`:`nenájdené · <button class="mini" data-bfix="${i}">doplniť</button>`}</div></div>
+    ${x.st==="ok"?`<input type="text" inputmode="decimal" value="${x.g}" data-bg="${i}" aria-label="Gramy"><span class="mut sm">g</span>`:""}<button class="mini" data-bx="${i}" aria-label="Odstrániť">×</button></div>`).join("")}</div>
+    <button class="btn w" style="margin-top:12px" data-badd ${ok.length?"":"disabled"}>${building?"Pridať do jedla":"Pridať do dňa"} (${ok.length} · ${Math.round(t.kcal)} kcal)</button>`:"";
+  box.querySelectorAll("[data-bg]").forEach(inp=>inp.onchange=()=>{batch[+inp.dataset.bg].g=num(inp.value)||0;drawBatch()});
+}
 async function scan(){
   open(head(building?"Skenovať do jedla":"Skenovať")+`<div class="in"><div class="scanwrap"><video id="vid" playsinline muted></video></div>
-  <p class="mut sm">Namier kameru na čiarový kód.</p><div id="smsg"></div>
+  <div class="chips"><button class="chip ${cfg.multi?"on":""}" data-multi>Viac kódov naraz</button></div><p class="mut sm">${cfg.multi?"Skenuj jeden produkt za druhým, kamera ostane zapnutá.":"Namier kameru na čiarový kód."}</p><div id="smsg"></div><div id="blist"></div>
   <label>Alebo zadaj kód ručne</label><div style="display:flex;gap:8px"><input type="text" id="code" inputmode="numeric" placeholder="8586…"><button class="btn" data-code>OK</button></div></div>`);
+  drawBatch();
   try{
     const reader=new ZXingBrowser.BrowserMultiFormatOneDReader();
     scanCtl=await reader.decodeFromConstraints({video:{facingMode:{ideal:"environment"}}},$("#vid"),res=>{
       if(!res||!scanCtl)return;const c=res.getText();if(!validCode(c))return;
+      if(cfg.multi)return batchAdd(c);
       stopScan();navigator.vibrate?.(80);lookup(c);
     });
   }catch(e){$("#smsg").innerHTML=`<div class="msg err">Kamera sa nespustila (${esc(e.name||e.message)}). Povoľ prístup ku kamere v nastaveniach prehliadača, alebo zadaj kód ručne.</div>`}
@@ -601,7 +633,9 @@ function overview(){
   const week=[...Array(7)].map((_,i)=>addDays(today,i-6)), dd=week.map(d=>({d,t:sum(log[d]||[]),g:dayGoals(d),n:(log[d]||[]).length}));
   const logged=dd.filter(x=>x.n&&x.d!==today), avg=k=>logged.length?Math.round(logged.reduce((a,x)=>a+x.t[k],0)/logged.length):0;
   const protDays=logged.filter(x=>x.t.p>=x.g.p*.95).length, maxK=Math.max(...dd.map(x=>Math.max(x.t.kcal,x.g.kcal)),1);
-  open(head("Prehľad")+`<div class="in"><h2 style="margin-top:0">Váha</h2>
+  const wsAll=Object.entries(weights).sort(), lostKg=wsAll.length>1?wsAll[0][1]-wsAll.at(-1)[1]:null;
+  open(head("Prehľad")+`<div class="in">${lostKg!=null?`<div class="card tot" style="margin-bottom:6px"><div class="lost">${lostKg>=0?"−":"+"}${fmt(Math.abs(lostKg))} kg</div>
+    <div class="mut sm">od začiatku (${fmt(wsAll[0][1])} kg, ${new Date(wsAll[0][0]+"T12:00").toLocaleDateString("sk-SK")}) · teraz ${fmt(wsAll.at(-1)[1])} kg</div></div>`:""}<h2 style="margin-top:${lostKg!=null?"20px":"0"}">Váha</h2>
    <div style="display:flex;gap:8px"><input type="text" inputmode="decimal" id="wkg" placeholder="kg" value="${weights[today]??""}"><button class="btn" data-save-weight>Uložiť</button></div>
    <p class="mut sm">${last?`Posledná: ${fmt(last[1])} kg (${new Date(last[0]).toLocaleDateString("sk-SK")})`:"Zatiaľ žiadne váženie."} Najpresnejšie je ráno nalačno.</p>
    ${weightChart()}
@@ -760,9 +794,18 @@ function suppsEditor(){
     else if("saveSupps" in d){supps.splice(0,supps.length,...list.filter(s=>s.name.trim()));ls.set("supps",supps);close()}
   });
 }
+const DEF_ACC="#b4e052", COLORS=[DEF_ACC,"#5ad1a8","#74b9f2","#9b8cff","#f08ad0","#ff8a5c","#f4bd50","#ffffff"];
+function applyTheme(){
+  const c=cfg.acc||DEF_ACC, n=parseInt(c.slice(1),16), r=n>>16, g=n>>8&255, b=n&255, lum=(.299*r+.587*g+.114*b)/255, st=document.documentElement.style;
+  st.setProperty("--acc",c);st.setProperty("--acc2",c);st.setProperty("--on",lum>.55?"#171a0b":"#ffffff");
+}
+function setAccent(c){cfg={...cfg,acc:c};ls.set("cfg",cfg);applyTheme();
+  sheet.querySelectorAll("[data-color]").forEach(x=>x.classList.toggle("on",x.dataset.color===c));const p=$("#accpick");if(p&&p.value!==c)p.value=c}
 function settings(){
   const at=+localStorage.getItem("makra_backupAt")||0;
   open(head("Nastavenia")+`<div class="in"><div id="prof">${profileHtml()}</div>
+   <h2>Farba appky</h2><div class="colors">${COLORS.map(c=>`<button class="sw ${(cfg.acc||DEF_ACC)===c?"on":""}" style="background:${c}" data-color="${c}" aria-label="Farba ${c}"></button>`).join("")}
+     <input type="color" id="accpick" value="${cfg.acc||DEF_ACC}" aria-label="Vlastná farba"></div>
    <h2>Voda</h2><label>Denný cieľ (poháre po 250 ml)</label><input type="number" inputmode="numeric" id="wg" value="${cfg.water}">
    <h2>Tajný kód (kroky a záloha)</h2><input type="password" id="sk" value="${esc(cfg.stepsKey||"")}" autocomplete="off"><button class="mini" type="button" style="margin-top:8px" onclick="const i=this.previousElementSibling;i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Zobraziť':'Skryť'">Zobraziť</button>
    <p class="mut sm">Ten istý kód ako v skratke na kroky. S ním sa dáta automaticky zálohujú do tvojej databázy.
@@ -777,7 +820,7 @@ function settings(){
    <button class="btn g w" data-supps-edit>Upraviť doplnky</button>
    <h2>Záloha do súboru</h2>
    <div style="display:flex;gap:8px"><button class="btn g" style="flex:1" data-export>Stiahnuť zálohu</button><label class="btn g" style="flex:1;margin:0;text-align:center;color:var(--txt)">Obnoviť zo súboru<input type="file" id="imp" accept="application/json" hidden></label></div></div>`);
-  wireProfile();
+  wireProfile();$("#accpick").oninput=e=>setAccent(e.target.value);
   $("#imp").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!d.log||!d.products)throw 0;
     if(!confirm("Nahradiť súčasné dáta zálohou?"))return;applyBackup(d)}).catch(()=>alert("Toto nie je záloha z Makrá."))};
 }
@@ -798,7 +841,17 @@ document.addEventListener("click",async ev=>{
   }
   else if("addmenu" in d)addMenu(d.addmenu||defaultSec());
   else if("sec" in d){sec=d.sec;$("#secs").querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c.dataset.sec===sec))}
-  else if("scan" in d){if(!sheet.classList.contains("open"))sec=defaultSec();scan()}
+  else if("multi" in d){cfg={...cfg,multi:!cfg.multi};ls.set("cfg",cfg);scan()}
+  else if("bx" in d){batch.splice(+d.bx,1);drawBatch()}
+  else if("bfix" in d){const c=batch[+d.bfix].code;batch.splice(+d.bfix,1);stopScan();lookup(c)}
+  else if("badd" in d){
+    const ok=batch.filter(x=>x.st==="ok"&&x.g>0);
+    ok.forEach((x,i)=>{const it={key:x.code,name:x.p.name,img:x.p.img,g:x.g,...calc(x.p.per,x.g)};recent=[x.code,...recent.filter(k=>k!==x.code)].slice(0,30);
+      if(building)building.items.push(it);else pushEntry({...it,t:Date.now()+i})});
+    ls.set("recent",recent);batch=[];if(building)return openBuilder();close();
+  }
+  else if("color" in d)setAccent(d.color);
+  else if("scan" in d){batch=[];if(!sheet.classList.contains("open"))sec=defaultSec();scan()}
   else if("search" in d)search();
   else if("new" in d)editProduct({name:"",brand:"",per:{}});
   else if("overview" in d)overview();
@@ -900,7 +953,7 @@ $("#dayT").onclick=()=>dayPicker();
 $("#photo").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)readLabel(f)};
 $("#mealphoto").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)estimate(f)};
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncSteps();else if(dirtyT)cloudSave()});
-render();syncSteps();firstSync();
+applyTheme();render();syncSteps();firstSync();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
