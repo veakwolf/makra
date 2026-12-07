@@ -226,14 +226,14 @@ function render(){
     </div>${day===today?checkinCard():""}
    <div class="card water"><div class="grow">Voda<br><span class="mut sm">${(wt*0.25).toLocaleString("sk-SK")} l z ${(cfg.water*0.25).toLocaleString("sk-SK")} l</span></div>
     <button class="mini" data-water="-1" aria-label="Menej vody">−</button><b>${wt} / ${cfg.water}</b><button class="mini acc" data-water="1" aria-label="Pridať pohár">+</button></div>
-   <div class="card water"><div class="grow">Bicykel<br><span class="mut sm">${bk?`${r1(bk)} km`:`žiadna jazda`}${bikeGoals&&bikeGoals.bikeBonus?` · +${bikeGoals.bikeBonus} kcal`:""}</span></div>
+   <div class="card water"><div class="grow">Bike<br><span class="mut sm">${bk?`${r1(bk)} km`:`žiadna jazda`}${bikeGoals&&bikeGoals.bikeBonus?` · +${bikeGoals.bikeBonus} kcal`:""}</span></div>
     ${bk?`<button class="mini" data-bike-clear aria-label="Vymazať">×</button>`:""}<button class="mini acc" data-bike-add aria-label="Pridať jazdu">+</button></div>`;
   // peptide dose tracker
   if(prof.usePeptides){
     const lastDose=peptides.length?peptides[peptides.length-1]:null;
     const daysAgo=lastDose?Math.floor((new Date(day+"T12:00")-new Date(lastDose+"T12:00"))/864e5):null;
     const due=lastDose&&daysAgo>=7;
-    h+=`<div class="card water"><div class="grow">Peptidy<br><span class="mut sm">${lastDose?`${daysAgo===0?"dnes":daysAgo===1?"včera":`pred ${daysAgo} d`}${due?` · <span style="color:var(--bad)">ďalšia dávka</span>`:""}`:"žiadna dávka"}</span></div>
+    h+=`<div class="card water"><div class="grow">Pep<br><span class="mut sm">${lastDose?`${daysAgo===0?"dnes":daysAgo===1?"včera":`pred ${daysAgo} d`}${due?` · <span style="color:var(--bad)">ďalšia dávka</span>`:""}`:"žiadna dávka"}</span></div>
       <button class="mini acc" data-peptide-dose aria-label="Zaznamenať dávku">+</button></div>`;
   }
   // supplement checklist
@@ -618,7 +618,7 @@ function overview(){
     <div>Bielkoviny splnené<b>${protDays} z ${logged.length} dní</b></div><div>Voda priemerne<b>${r1(week.reduce((a,d)=>a+(water[d]||0),0)/7*0.25)} l</b></div></div>
    <p class="mut sm">Priemery sú z ukončených dní, kde je niečo zapísané.</p>
    ${(()=>{const ak=Math.round(week.reduce((a,d)=>a+(log[d]||[]).filter(e=>e.alc).reduce((s,e)=>s+e.kcal,0),0));return ak?`<p class="sm">🍺 Alkohol za 7 dní: <b>${ak.toLocaleString("sk-SK")} kcal</b></p>`:""})()}
-   ${prof.usePeptides&&peptides.length?`<h2>Peptidy – dávky</h2><div class="card">${peptides.slice().reverse().slice(0,10).map(d=>{const ago=Math.floor((new Date(today+"T12:00")-new Date(d+"T12:00"))/864e5);return`<div class="mrow"><div class="grow">${new Date(d+"T12:00").toLocaleDateString("sk-SK",{weekday:"short",day:"numeric",month:"numeric"})}</div><span class="mut sm">${ago===0?"dnes":ago===1?"včera":`pred ${ago} dňami`}</span></div>`}).join("")}</div>`:""}
+   ${prof.usePeptides&&peptides.length?`<h2>Pep – dávky</h2><div class="card">${peptides.slice().reverse().slice(0,10).map(d=>{const ago=Math.floor((new Date(today+"T12:00")-new Date(d+"T12:00"))/864e5);return`<div class="mrow"><div class="grow">${new Date(d+"T12:00").toLocaleDateString("sk-SK",{weekday:"short",day:"numeric",month:"numeric"})}</div><span class="mut sm">${ago===0?"dnes":ago===1?"včera":`pred ${ago} dňami`}</span></div>`}).join("")}</div>`:""}
    ${supps.length||peptides.length?`<h2>Kalendár doplnkov</h2><button class="btn g w" data-calendar>Zobraziť kalendár</button>`:""}
    </div>`);
 }
@@ -634,7 +634,7 @@ function calendarSummary(offset=0){
 
   // collect all tracked items: supps + peptides
   const items=supps.map((s,i)=>({name:s.name,type:"supp",idx:i}));
-  if(prof.usePeptides)items.push({name:"Peptidy (GLP-1)",type:"pep",idx:-1});
+  if(prof.usePeptides)items.push({name:"Pep",type:"pep",idx:-1});
 
   // assign colors
   const colors=["#b4e052","#74b9f2","#f4bd50","#f08a98","#c792ea","#89ddff","#ffcb6b","#c3e88d"];
@@ -720,8 +720,8 @@ function profileHtml(){
    <label>Tempo chudnutia (kg za týždeň)</label><div class="chips">${RATES.map(([v,l])=>ch("prate",v,prof.rate||.5,l)).join("")}</div>
    <p class="mut sm" style="margin:2px 0 0">Podľa tempa ti appka pri nedeľnom vážení navrhne nové kalórie.</p>
    <label>Kroky z iPhonu</label><div class="chips">${ch("psteps",1,prof.useSteps?1:0,"Pripočítať ku kalóriám")}${ch("psteps",0,prof.useSteps?1:0,"Nepripočítavať")}</div>
-   <label>Bicykel (e-bike)</label><div class="chips">${ch("pbike",1,prof.useBike?1:0,"Pripočítať ku kalóriám")}${ch("pbike",0,prof.useBike?1:0,"Nepripočítavať")}</div>
-   <label>Peptidy (GLP-1)</label><div class="chips">${ch("ppep",1,prof.usePeptides?1:0,"Používam (Reta / Ozempic)")}${ch("ppep",0,prof.usePeptides?1:0,"Nepoužívam")}</div>
+   <label>Bike (e-bike)</label><div class="chips">${ch("pbike",1,prof.useBike?1:0,"Pripočítať ku kalóriám")}${ch("pbike",0,prof.useBike?1:0,"Nepripočítavať")}</div>
+   <label>Pep</label><div class="chips">${ch("ppep",1,prof.usePeptides?1:0,"Používam (Reta / Ozempic)")}${ch("ppep",0,prof.usePeptides?1:0,"Nepoužívam")}</div>
    ${prof.usePeptides?`<p class="mut sm" style="margin:2px 0 0">Bielkoviny automaticky min ${PEPTIDE_PKG} g na kg cieľovej váhy na ochranu svalov.</p>`:""}
    <div id="calc"></div>`;
 }
