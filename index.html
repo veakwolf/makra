@@ -76,6 +76,7 @@ details{margin-top:10px}summary{color:var(--acc);cursor:pointer;padding:8px 0}
 .stat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.stat div{background:var(--card);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--mut)}.stat b{display:block;font-size:22px;color:var(--txt);letter-spacing:-.01em}
 .menu .btn{width:100%;margin-top:8px;text-align:left;padding-left:16px}
 .spin{display:inline-block;width:16px;height:16px;border:2px solid var(--mut);border-top-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-3px;margin-right:6px}@keyframes s{to{transform:rotate(1turn)}}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}.calh{text-align:center;font-size:12px;color:var(--mut);padding:4px 0;font-weight:600}.cald{background:var(--card);border-radius:8px;min-height:44px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px}.cald.today{outline:2px solid var(--acc)}.cald span{font-weight:600}.dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}.dots i{width:7px;height:7px;border-radius:50%;display:block}.calleg{display:flex;align-items:center;gap:8px;font-size:13px;padding:4px 0;color:var(--mut)}.calleg i{width:10px;height:10px;border-radius:50%;display:block;flex:none}
 </style>
 </head>
 <body>
@@ -537,7 +538,59 @@ function overview(){
    <div class="stat"><div>Priemer kalórií<b>${avg("kcal")} kcal</b></div><div>Priemer bielkovín<b>${avg("p")} g</b></div>
     <div>Bielkoviny splnené<b>${protDays} z ${logged.length} dní</b></div><div>Voda priemerne<b>${r1(week.reduce((a,d)=>a+(water[d]||0),0)/7*0.25)} l</b></div></div>
    <p class="mut sm">Priemery sú z ukončených dní, kde je niečo zapísané.</p>
-   ${prof.usePeptides&&peptides.length?`<h2>Peptidy – dávky</h2><div class="card">${peptides.slice().reverse().slice(0,10).map(d=>{const ago=Math.floor((new Date(today+"T12:00")-new Date(d+"T12:00"))/864e5);return`<div class="mrow"><div class="grow">${new Date(d+"T12:00").toLocaleDateString("sk-SK",{weekday:"short",day:"numeric",month:"numeric"})}</div><span class="mut sm">${ago===0?"dnes":ago===1?"včera":`pred ${ago} dňami`}</span></div>`}).join("")}</div>`:""}</div>`);
+   ${prof.usePeptides&&peptides.length?`<h2>Peptidy – dávky</h2><div class="card">${peptides.slice().reverse().slice(0,10).map(d=>{const ago=Math.floor((new Date(today+"T12:00")-new Date(d+"T12:00"))/864e5);return`<div class="mrow"><div class="grow">${new Date(d+"T12:00").toLocaleDateString("sk-SK",{weekday:"short",day:"numeric",month:"numeric"})}</div><span class="mut sm">${ago===0?"dnes":ago===1?"včera":`pred ${ago} dňami`}</span></div>`}).join("")}</div>`:""}
+   ${supps.length||peptides.length?`<h2>Kalendár doplnkov</h2><button class="btn g w" data-calendar>Zobraziť kalendár</button>`:""}
+   </div>`);
+}
+
+// ---------- calendar summary
+function calendarSummary(offset=0){
+  const today=iso(new Date());
+  const ref=new Date(today+"T12:00");ref.setMonth(ref.getMonth()+offset);
+  const yr=ref.getFullYear(),mo=ref.getMonth();
+  const moName=new Date(yr,mo,15).toLocaleDateString("sk-SK",{month:"long",year:"numeric"});
+  const first=new Date(yr,mo,1),daysInMo=new Date(yr,mo+1,0).getDate();
+  let startDay=(first.getDay()+6)%7; // 0=Mon
+
+  // collect all tracked items: supps + peptides
+  const items=supps.map((s,i)=>({name:s.name,type:"supp",idx:i}));
+  if(prof.usePeptides)items.push({name:"Peptidy (GLP-1)",type:"pep",idx:-1});
+
+  // assign colors
+  const colors=["#b4e052","#74b9f2","#f4bd50","#f08a98","#c792ea","#89ddff","#ffcb6b","#c3e88d"];
+
+  // build day data
+  const dayData=[];
+  for(let d=1;d<=daysInMo;d++){
+    const ds=`${yr}-${String(mo+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+    const taken=[];
+    const dl=suppLog[ds]||{};
+    items.forEach((it,ii)=>{
+      if(it.type==="supp"&&dl[it.idx])taken.push(ii);
+      if(it.type==="pep"&&peptides.includes(ds))taken.push(ii);
+    });
+    dayData.push({d,ds,taken,isToday:ds===today});
+  }
+
+  const dayNames=["Po","Ut","St","Št","Pi","So","Ne"];
+  let grid=dayNames.map(n=>`<div class="calh">${n}</div>`).join("");
+  for(let i=0;i<startDay;i++)grid+=`<div class="cald"></div>`;
+  dayData.forEach(dd=>{
+    const dots=dd.taken.map(ii=>`<i style="background:${colors[ii%colors.length]}"></i>`).join("");
+    grid+=`<div class="cald${dd.isToday?" today":""}"><span>${dd.d}</span>${dots?`<div class="dots">${dots}</div>`:""}</div>`;
+  });
+
+  const legend=items.map((it,ii)=>`<div class="calleg"><i style="background:${colors[ii%colors.length]}"></i>${esc(it.name)}</div>`).join("");
+
+  open(head("Kalendár doplnkov")+`<div class="in">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+      <button class="mini" data-cal-nav="${offset-1}">‹</button>
+      <div style="flex:1;text-align:center;font-weight:600;text-transform:capitalize">${moName}</div>
+      <button class="mini" data-cal-nav="${offset+1}">›</button>
+    </div>
+    <div class="calgrid">${grid}</div>
+    <div style="margin-top:14px">${legend}</div>
+  </div>`);
 }
 
 // ---------- settings
@@ -700,6 +753,8 @@ document.addEventListener("click",async ev=>{
   else if("suppCheck" in d){
     const dl=suppLog[day]=suppLog[day]||{}, i=d.suppCheck;dl[i]=!dl[i];if(!dl[i])delete dl[i];ls.set("suppLog",suppLog);render();
   }
+  else if("calendar" in d){calendarSummary()}
+  else if("calNav" in d){calendarSummary(+d.calNav)}
   else if("suppsEdit" in d){suppsEditor()}
   else if("saveSettings" in d){
     const newKey=$("#sk").value.trim(),changed=newKey!==cfg.stepsKey;
