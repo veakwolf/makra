@@ -196,7 +196,7 @@ function computeGoals(pr,st,bk){
   const stepBonus=pr.useSteps&&st!=null?Math.round(Math.max(0,st-STEP_BASE)*STEP_KCAL*pr.w):0;
   const bikeBonus=pr.useBike&&bk?Math.round(bk*BIKE_KCAL_PER_KM*pr.w):0;
   const bonus=stepBonus+bikeBonus, kcal=pr.kcal+bonus,
-    pkg=pr.usePeptides?Math.max(pr.pkg,PEPTIDE_PKG):pr.pkg,
+    pkg=pr.pkg,
     ref=refW(pr), p=Math.round(ref*pkg), f=Math.round(kcal*pr.fatPct/100/9), c=Math.max(0,Math.round((kcal-p*4-f*9)/4));
   return {bonus,stepBonus,bikeBonus,kcal,p,c,f,pkg,ref};
 }
@@ -722,7 +722,7 @@ function profileHtml(){
    <label>Kroky z iPhonu</label><div class="chips">${ch("psteps",1,prof.useSteps?1:0,"Pripočítať ku kalóriám")}${ch("psteps",0,prof.useSteps?1:0,"Nepripočítavať")}</div>
    <label>Bike (e-bike)</label><div class="chips">${ch("pbike",1,prof.useBike?1:0,"Pripočítať ku kalóriám")}${ch("pbike",0,prof.useBike?1:0,"Nepripočítavať")}</div>
    <label>Pep</label><div class="chips">${ch("ppep",1,prof.usePeptides?1:0,"Používam (Reta / Ozempic)")}${ch("ppep",0,prof.usePeptides?1:0,"Nepoužívam")}</div>
-   ${prof.usePeptides?`<p class="mut sm" style="margin:2px 0 0">Bielkoviny automaticky min ${PEPTIDE_PKG} g na kg cieľovej váhy na ochranu svalov.</p>`:""}
+   ${prof.usePeptides?`<p class="mut sm" style="margin:2px 0 0">Pri Pep sa na ochranu svalov odporúča okolo ${PEPTIDE_PKG} g na kg cieľovej váhy${prof.pkg<PEPTIDE_PKG?` (teraz máš ${String(prof.pkg).replace(".",",")})`:""}. Platí číslo, ktoré zadáš vyššie.</p>`:""}
    <div id="calc"></div>`;
 }
 function showCalc(){
@@ -732,7 +732,7 @@ function showCalc(){
     <div class="kc"><b>${r.kcal}</b><span class="mut">kcal dnes</span></div>
     ${r.bonus?`<div class="mut sm">${prof.kcal} kcal${r.stepBonus?` + ${r.stepBonus} za kroky`:""} ${r.bikeBonus?` + ${r.bikeBonus} za bicykel`:""}</div>`:""}
     <div class="mac"><div>Bielkoviny<b>${r.p} g</b></div><div>Sacharidy<b>${r.c} g</b></div><div>Tuky<b>${r.f} g</b></div></div>
-    <p class="mut sm" style="margin:10px 0 0">Bielkoviny ${r.pkg} g × ${r.ref} kg (${prof.goalW?"cieľová váha":r.ref<prof.w?"zdravá váha pre tvoju výšku":"tvoja váha"})${prof.usePeptides&&r.pkg>prof.pkg?" (peptidy ↑)":""}, tuky ${prof.fatPct} % kalórií, zvyšok sacharidy.${r.c===0?` <span style="color:var(--bad)">Na sacharidy nezostalo nič, zvýš kalórie alebo zníž bielkoviny či tuky.</span>`:""}</p>
+    <p class="mut sm" style="margin:10px 0 0">Bielkoviny ${r.pkg} g × ${r.ref} kg (${prof.goalW?"cieľová váha":r.ref<prof.w?"zdravá váha pre tvoju výšku":"tvoja váha"}), tuky ${prof.fatPct} % kalórií, zvyšok sacharidy.${r.c===0?` <span style="color:var(--bad)">Na sacharidy nezostalo nič, zvýš kalórie alebo zníž bielkoviny či tuky.</span>`:""}</p>
     ${bmr?`<p class="mut sm" style="margin:6px 0 0">Bazálny metabolizmus (spotreba v úplnom pokoji): asi ${bmr} kcal.${prof.kcal<bmr?` <span style="color:var(--bad)">Zadané kalórie sú pod ním, dlhodobo to nie je dobré.</span>`:""}</p>`:""}
     <p class="mut sm" style="margin:6px 0 0">Ukladá sa samo a hneď platí.</p></div>`
    :`<p class="mut sm">Zadaj váhu a kalórie a dopočítam ti bielkoviny, sacharidy a tuky.</p>`;
