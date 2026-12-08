@@ -697,6 +697,12 @@ function overview(){
     <div>Bielkoviny splnené<b>${protDays} z ${logged.length} dní</b></div><div>Voda priemerne<b>${r1(week.reduce((a,d)=>a+(water[d]||0),0)/7*0.25)} l</b></div></div>
    <p class="mut sm">Priemery sú z ukončených dní, kde je niečo zapísané.</p>
    ${(()=>{const ak=Math.round(week.reduce((a,d)=>a+(log[d]||[]).filter(e=>e.alc).reduce((s,e)=>s+e.kcal,0),0));return ak?`<p class="sm">🍺 Alkohol za 7 dní: <b>${ak.toLocaleString("sk-SK")} kcal</b></p>`:""})()}
+   ${(()=>{const sd=week.map(d=>({d,v:steps[d]})), has=sd.filter(x=>x.v!=null&&x.d!==today);if(!sd.some(x=>x.v!=null))return "";
+     const mx=Math.max(...sd.map(x=>x.v||0),1), av=has.length?Math.round(has.reduce((a,x)=>a+x.v,0)/has.length):null, best=sd.reduce((a,x)=>(x.v||0)>(a.v||0)?x:a);
+     const k=v=>v>=1000?(v/1000).toLocaleString("sk-SK",{maximumFractionDigits:1})+"k":String(v);
+     return `<h2>Kroky – 7 dní</h2><div class="days">${sd.map(x=>`<div><span>${x.v!=null?k(x.v):""}</span><i style="height:${(x.v||0)/mx*85}%;background:var(--p)${x.d===today?";opacity:.5":""}"></i>${new Date(x.d+"T12:00").toLocaleDateString("sk-SK",{weekday:"short"})}</div>`).join("")}</div>
+     <div class="stat"><div>Priemer krokov<b>${av!=null?av.toLocaleString("sk-SK"):"–"}</b></div><div>Najviac<b>${(best.v||0).toLocaleString("sk-SK")} <span class="mut sm">${new Date(best.d+"T12:00").toLocaleDateString("sk-SK",{weekday:"short"})}</span></b></div></div>
+     <p class="mut sm">Dnešok je svetlejší, lebo ešte nie je dokončený a do priemeru sa nepočíta.</p>`})()}
    ${prof.usePeptides&&peptides.length?`<h2>Pep – dávky</h2><div class="card">${peptides.slice().reverse().slice(0,10).map(d=>{const ago=Math.floor((new Date(today+"T12:00")-new Date(d+"T12:00"))/864e5);return`<div class="mrow"><div class="grow">${new Date(d+"T12:00").toLocaleDateString("sk-SK",{weekday:"short",day:"numeric",month:"numeric"})}</div><span class="mut sm">${ago===0?"dnes":ago===1?"včera":`pred ${ago} dňami`}</span></div>`}).join("")}</div>`:""}
    ${supps.length||peptides.length?`<h2>Kalendár doplnkov</h2><button class="btn g w" data-calendar>Zobraziť kalendár</button>`:""}
    </div>`);
