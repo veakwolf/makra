@@ -37,6 +37,8 @@ header h1{margin:0;font-size:20px;font-weight:800;flex:1;text-align:center;lette
 .colors{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}.sw{width:40px;height:40px;border-radius:50%;border:3px solid transparent}.sw.on{border-color:var(--txt)}
 input[type=color]{width:48px;height:44px;border:0;padding:0;background:none;border-radius:10px}
 body{overscroll-behavior-y:none}
+html,button,a,label,.chip,.mini{touch-action:manipulation}
+.ib.gear{width:52px;height:52px;font-size:24px;color:var(--txt);background:var(--card)}.hsp{width:52px;flex:none}
 main{padding:16px 16px calc(110px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
 .card{background:var(--card);border-radius:14px;overflow:hidden}
 .tot{padding:18px}
@@ -111,7 +113,7 @@ details{margin-top:10px}summary{color:var(--acc);cursor:pointer;padding:8px 0}
 </style>
 </head>
 <body>
-<header><button class="ib arr" data-day="-1" aria-label="Predchádzajúci deň">‹</button><h1 id="dayT">Dnes</h1><button class="ib arr" data-day="1" aria-label="Ďalší deň">›</button><button class="ib" data-open-settings aria-label="Nastavenia">⚙</button></header>
+<header><div class="hsp"></div><button class="ib arr" data-day="-1" aria-label="Predchádzajúci deň">‹</button><h1 id="dayT">Dnes</h1><button class="ib arr" data-day="1" aria-label="Ďalší deň">›</button><button class="ib gear" data-open-settings aria-label="Nastavenia">⚙</button></header>
 <div id="ptr" aria-hidden="true"><span>↓</span></div>
 <main id="main"></main>
 <div class="dock"><button class="btn" data-scan>Skenovať</button><button class="btn g" data-addmenu>Pridať</button><button class="btn g" data-overview>Prehľad</button></div>
@@ -234,23 +236,35 @@ function dayGoals(d){const r=computeGoals(prof,steps[d],bike[d]);return r?{kcal:
 
 // ---------- day view
 const bar=(v,g,col)=>`<div class="bar"><i style="width:${Math.min(100,g?v/g*100:0)}%;background:${col};${v>g*1.05&&col==="var(--acc)"?"background:var(--bad)":""}"></i></div>`;
-function ring(v,g,col,size,sw,center){
+function ring(v,g,col,size,sw,center,key){
   const r=(size-sw)/2-1, C=2*Math.PI*r, p=g?Math.min(1,v/g):0;
   return `<div class="ring" style="width:${size}px;height:${size}px"><svg viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" stroke="var(--card2)" stroke-width="${sw}"/>
-    <circle cx="${size/2}" cy="${size/2}" r="${r}" stroke="${col}" stroke-width="${sw}" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-p)).toFixed(1)}" ${p?"":'stroke-opacity="0"'}/></svg><div class="c">${center}</div></div>`;
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" stroke="${col}" stroke-width="${sw}" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-p)).toFixed(1)}" ${key?`data-rk="${key}"`:""} ${p?"":'stroke-opacity="0"'}/></svg><div class="c">${center}</div></div>`;
 }
 const phOf=e=>e.alc?`<div class="ph" style="display:flex;align-items:center;justify-content:center;font-size:22px">${e.alc===true?"🍺":esc(e.alc)}</div>`:`<div class="ph"></div>`;
 const entryRow=(e,i)=>`<div class="ent" data-entry="${i}">${e.img?`<img src="${esc(e.img)}" alt="" loading="lazy">`:phOf(e)}<div class="grow"><div class="n">${esc(e.name)}</div><div class="mut sm">${e.g?`${fmt(e.g)} g · `:""}B ${fmt(e.p)} · S ${fmt(e.c)} · T ${fmt(e.f)}</div></div><b>${Math.round(e.kcal)}</b></div>`;
+// numbers and rings glide from their previous values when something changes on the same day
+const AN={day:null,v:{}};
+function animNums(){
+  const m=$("#main"),same=AN.day===day,ease=x=>1-Math.pow(1-x,3);AN.day=day;
+  m.querySelectorAll("[data-k]").forEach(el=>{const k=el.dataset.k,to=+el.dataset.n,from=AN.v[k];AN.v[k]=to;
+    if(!same||from==null||Math.round(from)===Math.round(to))return;const t0=performance.now();
+    const f=now=>{const x=Math.min(1,(now-t0)/500);el.textContent=Math.round(from+(to-from)*ease(x)).toLocaleString("sk-SK");if(x<1)requestAnimationFrame(f)};
+    el.textContent=Math.round(from).toLocaleString("sk-SK");requestAnimationFrame(f)});
+  m.querySelectorAll("[data-rk]").forEach(c=>{const k="r"+c.dataset.rk,to=c.getAttribute("stroke-dashoffset"),from=AN.v[k];AN.v[k]=to;
+    if(!same||from==null||from===to)return;c.style.transition="none";c.style.strokeDashoffset=from;c.getBoundingClientRect();
+    c.style.transition="";requestAnimationFrame(()=>c.style.strokeDashoffset=to)});
+}
 function render(){
   const today=iso(new Date()), y=addDays(today,-1);
   $("#dayT").textContent=day===today?"Dnes":day===y?"Včera":new Date(day+"T12:00").toLocaleDateString("sk-SK",{weekday:"short",day:"numeric",month:"numeric"});
   const items=log[day]||[], t=sum(items), g=dayGoals(day), st=steps[day], bk=bike[day]||0, left=g.kcal-t.kcal, wt=water[day]||0, prev=log[addDays(day,-1)]||[], bikeGoals=computeGoals(prof,st,bk);
   const over=left<0, pOk=g.p&&t.p>=g.p*.95, kc=n=>Math.round(n).toLocaleString("sk-SK");
-  const mr=(lbl,v,goal,col,ok)=>`<div class="mr">${ring(v,goal,col,44,5,`<b>${ok?"✓":Math.round(goal?Math.min(999,v/goal*100):0)+"%"}</b>`)}<div class="t">${lbl}<b>${Math.round(v)} <span class="mut sm">/ ${goal} g</span></b></div></div>`;
+  const mr=(lbl,v,goal,col,ok,k)=>{const pc=Math.round(goal?Math.min(999,v/goal*100):0);return `<div class="mr">${ring(v,goal,col,44,5,`<b>${ok?"✓":`<span data-k="${k}pc" data-n="${pc}">${pc}</span>%`}</b>`,k)}<div class="t">${lbl}<b><span data-k="${k}" data-n="${v}">${Math.round(v)}</span> <span class="mut sm">/ ${goal} g</span></b></div></div>`};
   let h=`<div class="card tot"><div class="hero">
-    ${ring(t.kcal,g.kcal,over?"var(--c)":"var(--acc)",150,12,over?`<b style="color:var(--c)">+${kc(-left)}</b><span>kcal nad cieľ</span>`:`<b>${kc(left)}</b><span>kcal zostáva</span>`)}
-    <div class="rings">${mr("Bielkoviny",t.p,g.p,"var(--p)",pOk)}${mr("Sacharidy",t.c,g.c,"var(--c)")}${mr("Tuky",t.f,g.f,"var(--f)")}</div></div>
-    <div class="eaten"><span>Zjedené <b>${kc(t.kcal)}</b></span><span>Cieľ <b>${kc(g.kcal)}</b> kcal</span></div>
+    ${ring(t.kcal,g.kcal,over?"var(--c)":"var(--acc)",150,12,over?`<b style="color:var(--c)">+<span data-k="left" data-n="${-left}">${kc(-left)}</span></b><span>kcal nad cieľ</span>`:`<b data-k="left" data-n="${left}">${kc(left)}</b><span>kcal zostáva</span>`,"kc")}
+    <div class="rings">${mr("Bielkoviny",t.p,g.p,"var(--p)",pOk,"p")}${mr("Sacharidy",t.c,g.c,"var(--c)",0,"c")}${mr("Tuky",t.f,g.f,"var(--f)",0,"f")}</div></div>
+    <div class="eaten"><span>Zjedené <b data-k="eat" data-n="${t.kcal}">${kc(t.kcal)}</b></span><span>Cieľ <b>${kc(g.kcal)}</b> kcal</span></div>
     ${cfg.stepsKey?`<div class="sm mut" style="margin-top:8px"><button style="background:none;border:0;color:var(--mut);font:inherit;font-size:inherit;padding:0;cursor:pointer;text-decoration:underline dotted" data-edit-steps>${st!=null?`${st.toLocaleString("sk-SK")} krokov`:"Kroky zatiaľ neprišli"}</button>${bikeGoals&&bikeGoals.bonus?` · +${bikeGoals.bonus} kcal bonus`:""} · <a href="shortcuts://run-shortcut?name=Makr%C3%A1%20kroky" style="color:var(--acc2);text-decoration:none">sync</a> · <button style="background:none;border:0;color:var(--acc2);font:inherit;font-size:inherit;padding:0;cursor:pointer" data-refresh-steps>obnoviť</button>${stepsErr?` · <span style="color:var(--bad)">${esc(stepsErr)}</span>`:""}</div>`:""}
     </div>${day===today?checkinCard():""}
 `;
@@ -280,7 +294,7 @@ function render(){
       <button class="mini acc" data-addmenu="${k}" aria-label="Pridať do: ${l}">+</button></div>
       ${idx.length?`<div class="card">${idx.map(([e,i])=>entryRow(e,i)).join("")}</div>`:""}`;
   }
-  $("#main").innerHTML=h;
+  $("#main").innerHTML=h;animNums();
 }
 
 // ---------- sheets
