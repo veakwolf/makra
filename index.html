@@ -849,6 +849,9 @@ const DEF_ACC="#b4e052", COLORS=[DEF_ACC,"#5ad1a8","#74b9f2","#9b8cff","#f08ad0"
 function applyTheme(){
   const c=cfg.acc||DEF_ACC, n=parseInt(c.slice(1),16), r=n>>16, g=n>>8&255, b=n&255, lum=(.299*r+.587*g+.114*b)/255, st=document.documentElement.style;
   st.setProperty("--acc",c);st.setProperty("--acc2",c);st.setProperty("--on",lum>.55?"#171a0b":"#ffffff");
+  // black background for OLED screens
+  const k=cfg.oled?{bg:"#000000",card:"#121212",card2:"#1f1f1f",line:"#262626"}:{bg:"#131210",card:"#1c1a17",card2:"#292622",line:"#332f2a"};
+  Object.entries(k).forEach(([n,v])=>st.setProperty("--"+n,v));document.querySelector('meta[name="theme-color"]')?.setAttribute("content",k.bg);
 }
 function setAccent(c){cfg={...cfg,acc:c};ls.set("cfg",cfg);applyTheme();
   sheet.querySelectorAll("[data-color]").forEach(x=>x.classList.toggle("on",x.dataset.color===c));const p=$("#accpick");if(p&&p.value!==c)p.value=c}
@@ -860,6 +863,7 @@ function settings(){
    ${tab("prof",`<div id="prof">${profileHtml()}</div>`)}
    ${tab("app",`<h2 style="margin-top:10px">Farba appky</h2><div class="colors">${COLORS.map(c=>`<button class="sw ${(cfg.acc||DEF_ACC)===c?"on":""}" style="background:${c}" data-color="${c}" aria-label="Farba ${c}"></button>`).join("")}
      <input type="color" id="accpick" value="${cfg.acc||DEF_ACC}" aria-label="Vlastná farba"></div>
+     <h2>Pozadie</h2><div class="chips"><button class="chip ${cfg.oled?"":"on"}" data-oled="0">Tmavosivé</button><button class="chip ${cfg.oled?"on":""}" data-oled="1">Úplne čierne</button></div>
      <h2>Voda</h2><label>Denný cieľ (poháre po 250 ml)</label><input type="number" inputmode="numeric" id="wg" value="${cfg.water}">
      <p class="mut sm">Ukladá sa samo.</p>`)}
    ${tab("supp",`<h2 style="margin-top:10px">Doplnky a lieky</h2>
@@ -907,6 +911,7 @@ document.addEventListener("click",async ev=>{
     ls.set("recent",recent);batch=[];if(building)return openBuilder();close();
   }
   else if("color" in d)setAccent(d.color);
+  else if("oled" in d){cfg={...cfg,oled:d.oled==="1"};ls.set("cfg",cfg);applyTheme();sheet.querySelectorAll("[data-oled]").forEach(c=>c.classList.toggle("on",c.dataset.oled===d.oled))}
   else if("stab" in d){setTab=d.stab;sheet.querySelectorAll("[data-stab]").forEach(c=>c.classList.toggle("on",c.dataset.stab===setTab));sheet.querySelectorAll("section[data-tab]").forEach(x=>x.style.display=x.dataset.tab===setTab?"":"none")}
   else if("cloudHist" in d){
     const box=$("#hist");box.innerHTML=`<p class="mut"><span class="spin"></span>Načítavam…</p>`;
