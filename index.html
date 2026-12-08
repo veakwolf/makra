@@ -27,12 +27,16 @@ header h1{margin:0;font-size:20px;font-weight:800;flex:1;text-align:center;lette
 .acts{display:grid;gap:8px;margin-top:8px}.act{background:var(--card);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;min-width:0}
 .act .al{font-size:13px;color:var(--mut);white-space:nowrap}.act .av{font-family:var(--disp);font-size:20px;font-weight:800;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.act .as{font-size:11px;color:var(--mut);min-height:14px}
 .act .ab{display:flex;gap:6px;margin-top:2px}.act .ab .mini{flex:1;padding:0;height:34px;min-height:34px;font-size:18px;width:auto}
+#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 62px);z-index:4;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:var(--card2);display:flex;align-items:center;justify-content:center;
+  color:var(--acc);font-size:20px;opacity:0;transform:translateY(-50px);pointer-events:none;box-shadow:0 4px 14px #0006}
+#ptr.go{transition:transform .25s,opacity .25s}#ptr.spin span{animation:rot .8s linear infinite;display:inline-block}@keyframes rot{to{transform:rotate(360deg)}}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;background:var(--card2);border-radius:12px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 24px #0008;transform:translateY(20px);opacity:0;pointer-events:none;transition:.2s}
 .toast.on{transform:none;opacity:1;pointer-events:auto}.toast .grow{font-size:15px}.toast button{background:none;border:0;color:var(--acc);font-weight:700;padding:8px 10px}
 .stabs{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 6px;padding:0 16px 4px;scrollbar-width:none}.stabs .chip{white-space:nowrap}
 .lost{font-family:var(--disp);font-size:34px;font-weight:800;letter-spacing:-.02em;color:var(--acc)}
 .colors{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}.sw{width:40px;height:40px;border-radius:50%;border:3px solid transparent}.sw.on{border-color:var(--txt)}
 input[type=color]{width:48px;height:44px;border:0;padding:0;background:none;border-radius:10px}
+body{overscroll-behavior-y:none}
 main{padding:16px 16px calc(110px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
 .card{background:var(--card);border-radius:14px;overflow:hidden}
 .tot{padding:18px}
@@ -108,6 +112,7 @@ details{margin-top:10px}summary{color:var(--acc);cursor:pointer;padding:8px 0}
 </head>
 <body>
 <header><button class="ib arr" data-day="-1" aria-label="Predchádzajúci deň">‹</button><h1 id="dayT">Dnes</h1><button class="ib arr" data-day="1" aria-label="Ďalší deň">›</button><button class="ib" data-open-settings aria-label="Nastavenia">⚙</button></header>
+<div id="ptr" aria-hidden="true"><span>↓</span></div>
 <main id="main"></main>
 <div class="dock"><button class="btn" data-scan>Skenovať</button><button class="btn g" data-addmenu>Pridať</button><button class="btn g" data-overview>Prehľad</button></div>
 <div class="sheet" id="sheet"></div>
@@ -300,6 +305,21 @@ function close(){stopScan();if(building&&!sheet.querySelector("#builder"))return
   m.addEventListener("touchend",e=>{if(x0==null||sheet.classList.contains("open"))return;
     const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-yy;x0=null;
     if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*2)return;goDay(dx<0?1:-1)});
+})();
+// pull down on the day screen to refresh steps
+(()=>{const m=$("#main"),el=$("#ptr"),ic=el.firstElementChild,MAX=90;let y0=null,x0=0,dy=0,busy=false;
+  const set=v=>{el.style.transform=`translateY(${Math.min(v,MAX)-50}px)`;el.style.opacity=Math.min(1,v/MAX);ic.style.transform=`rotate(${v>=MAX?180:0}deg)`};
+  m.addEventListener("touchstart",e=>{y0=!busy&&window.scrollY<=0&&!sheet.classList.contains("open")?e.touches[0].clientY:null;x0=e.touches[0].clientX;dy=0;el.classList.remove("go")},{passive:true});
+  m.addEventListener("touchmove",e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;const dx=Math.abs(e.touches[0].clientX-x0);
+    if(dy<=0||dx>dy){y0=null;set(0);return}if(window.scrollY>0)return;e.preventDefault();set(dy*.6)},{passive:false});
+  m.addEventListener("touchend",async()=>{if(y0==null)return;y0=null;el.classList.add("go");
+    if(dy*.6<MAX){set(0);return}
+    if(!cfg.stepsKey){set(0);return toast("Na obnovu krokov zadaj tajný kód v nastaveniach (Záloha).")}
+    busy=true;set(MAX);ic.style.transform="";ic.textContent="↻";el.classList.add("spin");
+    await syncSteps();
+    busy=false;el.classList.remove("spin");ic.textContent="↓";set(0);
+    const st=steps[day];toast(stepsErr?`Kroky sa neobnovili: ${stepsErr}`:st!=null?`Kroky obnovené: ${st.toLocaleString("sk-SK")}`:"Kroky obnovené, pre tento deň zatiaľ žiadne.");
+  });
 })();
 function goDay(n){
   const m=$("#main");m.classList.add("sl",n>0?"outL":"outR");
