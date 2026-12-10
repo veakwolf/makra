@@ -38,7 +38,7 @@ header h1{margin:0;font-size:20px;font-weight:800;flex:1;text-align:center;lette
 input[type=color]{width:48px;height:44px;border:0;padding:0;background:none;border-radius:10px}
 body{overscroll-behavior-y:none}
 html,button,a,label,.chip,.mini{touch-action:manipulation}
-.ib.gear{width:52px;height:52px;font-size:24px;color:var(--txt);background:var(--card)}.hsp{width:52px;flex:none}
+.ib.gear{display:grid;place-items:center;width:52px;height:52px;font-size:24px;color:var(--txt);background:var(--card)}.hsp{width:52px;flex:none}
 main{padding:16px 16px calc(110px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
 .card{background:var(--card);border-radius:14px;overflow:hidden}
 .tot{padding:18px}
@@ -113,7 +113,7 @@ details{margin-top:10px}summary{color:var(--acc);cursor:pointer;padding:8px 0}
 </style>
 </head>
 <body>
-<header><div class="hsp"></div><button class="ib arr" data-day="-1" aria-label="Predchádzajúci deň">‹</button><h1 id="dayT">Dnes</h1><button class="ib arr" data-day="1" aria-label="Ďalší deň">›</button><button class="ib gear" data-open-settings aria-label="Nastavenia">⚙</button></header>
+<header><div class="hsp"></div><button class="ib arr" data-day="-1" aria-label="Predchádzajúci deň">‹</button><h1 id="dayT">Dnes</h1><button class="ib arr" data-day="1" aria-label="Ďalší deň">›</button><button class="ib gear" data-open-settings aria-label="Nastavenia"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <div id="ptr" aria-hidden="true"><span>↓</span></div>
 <main id="main"></main>
 <div class="dock"><button class="btn" data-scan>Skenovať</button><button class="btn g" data-addmenu>Pridať</button><button class="btn g" data-overview>Prehľad</button></div>
@@ -241,7 +241,14 @@ function ring(v,g,col,size,sw,center,key){
   return `<div class="ring" style="width:${size}px;height:${size}px"><svg viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" stroke="var(--card2)" stroke-width="${sw}"/>
     <circle cx="${size/2}" cy="${size/2}" r="${r}" stroke="${col}" stroke-width="${sw}" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-p)).toFixed(1)}" ${key?`data-rk="${key}"`:""} ${p?"":'stroke-opacity="0"'}/></svg><div class="c">${center}</div></div>`;
 }
-const phOf=e=>e.alc?`<div class="ph" style="display:flex;align-items:center;justify-content:center;font-size:22px">${e.alc===true?"🍺":esc(e.alc)}</div>`:`<div class="ph"></div>`;
+// Drawn icons instead of emoji. Older entries saved the drink as an emoji, newer ones as "wine" / "shot" / "beer".
+const ico=d=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const CHECK=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+const DRINK={beer:ico('<path d="M5 8h10v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M15 11h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2"/><path d="M5 8a2.5 2.5 0 0 1 2.5-3 3 3 0 0 1 5 0A2.5 2.5 0 0 1 15 8"/>'),
+  wine:ico('<path d="M8 3h8l-.5 6a3.5 3.5 0 0 1-7 0z"/><path d="M12 12.5V20"/><path d="M8.5 21h7"/>'),
+  shot:ico('<path d="M6 5h12l-1.6 14a2 2 0 0 1-2 1.8H9.6a2 2 0 0 1-2-1.8z"/><path d="M6.8 11h10.4"/>')};
+const drinkOf=a=>a==="wine"||a==="\u{1F377}"?"wine":a==="shot"||a==="\u{1F943}"?"shot":"beer";
+const phOf=e=>e.alc?`<div class="ph" style="display:flex;align-items:center;justify-content:center;color:var(--mut)">${DRINK[drinkOf(e.alc)]}</div>`:`<div class="ph"></div>`;
 const entryRow=(e,i)=>`<div class="ent" data-entry="${i}">${e.img?`<img src="${esc(e.img)}" alt="" loading="lazy">`:phOf(e)}<div class="grow"><div class="n">${esc(e.name)}</div><div class="mut sm">${e.g?`${fmt(e.g)} g · `:""}B ${fmt(e.p)} · S ${fmt(e.c)} · T ${fmt(e.f)}</div></div><b>${Math.round(e.kcal)}</b></div>`;
 // numbers and rings glide from their previous values when something changes on the same day
 const AN={day:null,v:{}};
@@ -260,7 +267,7 @@ function render(){
   $("#dayT").textContent=day===today?"Dnes":day===y?"Včera":new Date(day+"T12:00").toLocaleDateString("sk-SK",{weekday:"short",day:"numeric",month:"numeric"});
   const items=log[day]||[], t=sum(items), g=dayGoals(day), st=steps[day], bk=bike[day]||0, left=g.kcal-t.kcal, wt=water[day]||0, prev=log[addDays(day,-1)]||[], bikeGoals=computeGoals(prof,st,bk);
   const over=left<0, pOk=g.p&&t.p>=g.p*.95, kc=n=>Math.round(n).toLocaleString("sk-SK");
-  const mr=(lbl,v,goal,col,ok,k)=>{const pc=Math.round(goal?Math.min(999,v/goal*100):0);return `<div class="mr">${ring(v,goal,col,44,5,`<b>${ok?"✓":`<span data-k="${k}pc" data-n="${pc}">${pc}</span>%`}</b>`,k)}<div class="t">${lbl}<b><span data-k="${k}" data-n="${v}">${Math.round(v)}</span> <span class="mut sm">/ ${goal} g</span></b></div></div>`};
+  const mr=(lbl,v,goal,col,ok,k)=>{const pc=Math.round(goal?Math.min(999,v/goal*100):0);return `<div class="mr">${ring(v,goal,col,44,5,`<b>${ok?CHECK:`<span data-k="${k}pc" data-n="${pc}">${pc}</span>%`}</b>`,k)}<div class="t">${lbl}<b><span data-k="${k}" data-n="${v}">${Math.round(v)}</span> <span class="mut sm">/ ${goal} g</span></b></div></div>`};
   let h=`<div class="card tot"><div class="hero">
     ${ring(t.kcal,g.kcal,over?"var(--c)":"var(--acc)",150,12,over?`<b style="color:var(--c)">+<span data-k="left" data-n="${-left}">${kc(-left)}</span></b><span>kcal nad cieľ</span>`:`<b data-k="left" data-n="${left}">${kc(left)}</b><span>kcal zostáva</span>`,"kc")}
     <div class="rings">${mr("Bielkoviny",t.p,g.p,"var(--p)",pOk,"p")}${mr("Sacharidy",t.c,g.c,"var(--c)",0,"c")}${mr("Tuky",t.f,g.f,"var(--f)",0,"f")}</div></div>
@@ -270,12 +277,12 @@ function render(){
 `;
   // water / bike / pep in one row
   const pepD=prof.usePeptides?peptides.filter(x=>x<=day):[], lastDose=pepD.at(-1), daysAgo=lastDose?Math.round((new Date(day+"T12:00")-new Date(lastDose+"T12:00"))/864e5):null, due=lastDose&&daysAgo>=7;
-  const tiles=[`<div class="act"><div class="al">💧 Voda</div><div class="av">${wt}/${cfg.water}</div><div class="as">${(wt*0.25).toLocaleString("sk-SK")} l</div>
+  const tiles=[`<div class="act"><div class="al">Voda</div><div class="av">${wt}/${cfg.water}</div><div class="as">${(wt*0.25).toLocaleString("sk-SK")} l</div>
       <div class="ab"><button class="mini" data-water="-1" aria-label="Menej vody">−</button><button class="mini acc" data-water="1" aria-label="Pridať pohár">+</button></div></div>`,
-    `<div class="act"><div class="al">🚲 Bike</div><div class="av">${bk?r1(bk).toLocaleString("sk-SK")+" km":"—"}</div><div class="as">${bikeGoals&&bikeGoals.bikeBonus?`+${bikeGoals.bikeBonus} kcal`:""}</div>
+    `<div class="act"><div class="al">Bike</div><div class="av">${bk?r1(bk).toLocaleString("sk-SK")+" km":"—"}</div><div class="as">${bikeGoals&&bikeGoals.bikeBonus?`+${bikeGoals.bikeBonus} kcal`:""}</div>
       <div class="ab">${bk?`<button class="mini" data-bike-clear aria-label="Vymazať jazdu">×</button>`:""}<button class="mini acc" data-bike-add aria-label="Pridať jazdu">+</button></div></div>`];
-  if(prof.usePeptides)tiles.push(`<div class="act"><div class="al">💉 Pep</div><div class="av" style="${due?"color:var(--bad)":""}">${lastDose?daysAgo===0?"dnes":daysAgo===1?"včera":`pred ${daysAgo} d`:"—"}</div><div class="as">${due?"ďalšia dávka":lastDose?`ďalšia o ${7-daysAgo} d`:""}</div>
-      <div class="ab"><button class="mini ${daysAgo===0?"":"acc"}" data-peptide-dose aria-label="${daysAgo===0?"Zrušiť dnešnú dávku":"Zaznamenať dávku"}">${daysAgo===0?"✓":"+"}</button></div></div>`);
+  if(prof.usePeptides)tiles.push(`<div class="act"><div class="al">Pep</div><div class="av" style="${due?"color:var(--bad)":""}">${lastDose?daysAgo===0?"dnes":daysAgo===1?"včera":`pred ${daysAgo} d`:"—"}</div><div class="as">${due?"ďalšia dávka":lastDose?`ďalšia o ${7-daysAgo} d`:""}</div>
+      <div class="ab"><button class="mini ${daysAgo===0?"":"acc"}" data-peptide-dose aria-label="${daysAgo===0?"Zrušiť dnešnú dávku":"Zaznamenať dávku"}">${daysAgo===0?CHECK:"+"}</button></div></div>`);
   h+=`<div class="acts" style="grid-template-columns:repeat(${tiles.length},1fr)">${tiles.join("")}</div>`;
   // supplement checklist
   if(supps.length){
@@ -351,7 +358,7 @@ function addMenu(k){
     <button class="btn g" data-meals>Moje jedlá</button>
     <button class="btn g" data-photomeal>Odhad z fotky jedla</button>
     <button class="btn g" data-quick>Rýchle kalórie</button>
-    <button class="btn g" data-alcohol>Alkohol 🍺</button>
+    <button class="btn g" data-alcohol>Alkohol</button>
     <button class="btn g" data-new>Nový produkt (etiketa)</button>
     ${prev.length?`<button class="btn g" data-copy-y="${sec}">Ako včera (${prev.length} ${prev.length===1?"položka":"položky"})</button>`:""}</div>`);
 }
@@ -485,7 +492,7 @@ function saveProduct(){
 
 // ---------- Gemini (your own key, stored only on this phone)
 async function gemini(prompt,file){
-  if(!cfg.key)throw new Error("najprv vlož Gemini API kľúč v nastaveniach (⚙)");
+  if(!cfg.key)throw new Error("najprv vlož Gemini API kľúč v nastaveniach (ozubené koliesko vpravo hore)");
   const b64=await shrink(file);
   const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`,{method:"POST",
     headers:{"Content-Type":"application/json","x-goog-api-key":cfg.key},
@@ -710,7 +717,7 @@ function overview(){
    <div class="stat"><div>Priemer kalórií<b>${avg("kcal")} kcal</b></div><div>Priemer bielkovín<b>${avg("p")} g</b></div>
     <div>Bielkoviny splnené<b>${protDays} z ${logged.length} dní</b></div><div>Voda priemerne<b>${r1(week.reduce((a,d)=>a+(water[d]||0),0)/7*0.25)} l</b></div></div>
    <p class="mut sm">Priemery sú z ukončených dní, kde je niečo zapísané.</p>
-   ${(()=>{const ak=Math.round(week.reduce((a,d)=>a+(log[d]||[]).filter(e=>e.alc).reduce((s,e)=>s+e.kcal,0),0));return ak?`<p class="sm">🍺 Alkohol za 7 dní: <b>${ak.toLocaleString("sk-SK")} kcal</b></p>`:""})()}
+   ${(()=>{const ak=Math.round(week.reduce((a,d)=>a+(log[d]||[]).filter(e=>e.alc).reduce((s,e)=>s+e.kcal,0),0));return ak?`<p class="sm">Alkohol za 7 dní: <b>${ak.toLocaleString("sk-SK")} kcal</b></p>`:""})()}
    ${(()=>{const sd=week.map(d=>({d,v:steps[d]})), has=sd.filter(x=>x.v!=null&&x.d!==today);if(!sd.some(x=>x.v!=null))return "";
      const mx=Math.max(...sd.map(x=>x.v||0),1), av=has.length?Math.round(has.reduce((a,x)=>a+x.v,0)/has.length):null, best=sd.reduce((a,x)=>(x.v||0)>(a.v||0)?x:a);
      const k=v=>v>=1000?(v/1000).toLocaleString("sk-SK",{maximumFractionDigits:1})+"k":String(v);
@@ -907,7 +914,7 @@ document.addEventListener("click",async ev=>{
   else if("dp" in d)dayPicker(+d.dp);
   else if("alcohol" in d)alcohol();
   else if("alc" in d){const i=+d.alc;alcN[i]=Math.max(0,alcN[i]+ +d.d);drawAlc()}
-  else if("addAlc" in d){ALC.forEach(([n,k,c],i)=>{if(alcN[i])pushEntry({quick:true,alc:/Víno|Prosecco/.test(n)?"🍷":/Panák|Gin/.test(n)?"🥃":"🍺",name:(alcN[i]>1?alcN[i]+"× ":"")+n,kcal:k*alcN[i],p:0,c:c*alcN[i],f:0,t:Date.now()+i})});close()}
+  else if("addAlc" in d){ALC.forEach(([n,k,c],i)=>{if(alcN[i])pushEntry({quick:true,alc:/Víno|Prosecco/.test(n)?"wine":/Panák|Gin/.test(n)?"shot":"beer",name:(alcN[i]>1?alcN[i]+"× ":"")+n,kcal:k*alcN[i],p:0,c:c*alcN[i],f:0,t:Date.now()+i})});close()}
   else if("checkin" in d){
     if(d.checkin==="1"){const pl=plan();if(pl){prof.kcal=pl.kcal;(prof.checkins=prof.checkins||[]).push({d:iso(new Date()),kcal:pl.kcal,burn:pl.rb.burn,weekly:pl.rb.weekly})}}
     prof.checkinAt=iso(new Date());ls.set("profile",prof);
