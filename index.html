@@ -426,7 +426,7 @@ async function scan(){
     // Apply 2x zoom so barcode is large enough at a focusable distance
     const [track]=stream.getVideoTracks();
     try{const caps=track.getCapabilities?.();if(caps?.zoom){const z=Math.min(2,caps.zoom.max);await track.applyConstraints({advanced:[{zoom:z}]})}}catch(e){}
-    const hints=new Map();hints.set(2,[2,1,0,4,6,14,15]);hints.set(9,true);
+    const hints=new Map();hints.set(2,[7,6,14,15]); // EAN-13, EAN-8, UPC-A, UPC-E
     const reader=new ZXingBrowser.BrowserMultiFormatOneDReader(hints);
     scanCtl={stream,running:true};
     // Own decode loop: reader.decode(videoElement) draws the frame internally
