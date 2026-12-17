@@ -420,6 +420,9 @@ async function scan(){
   try{
     const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}});
     const vid=$("#vid");vid.srcObject=stream;await vid.play();
+    // Apply 2x zoom so barcode is large enough at a focusable distance
+    const [track]=stream.getVideoTracks();
+    try{const caps=track.getCapabilities?.();if(caps?.zoom){const z=Math.min(2,caps.zoom.max);await track.applyConstraints({advanced:[{zoom:z}]})}}catch(e){}
     const hints=new Map();hints.set(2,[2,1,0,4,6,14,15]);hints.set(9,true);
     const reader=new ZXingBrowser.BrowserMultiFormatOneDReader(hints);
     const cvs=document.createElement("canvas"),ctx=cvs.getContext("2d",{willReadFrequently:true});
@@ -430,8 +433,10 @@ async function scan(){
       scanCtl.raf=requestAnimationFrame(tick);
       if(ts-last<120)return;last=ts;
       if(vid.readyState<2)return;
-      cvs.width=vid.videoWidth;cvs.height=vid.videoHeight;
-      ctx.drawImage(vid,0,0);
+      // Crop to center 40% band — where the barcode is — for faster decode
+      const vw=vid.videoWidth,vh=vid.videoHeight,ch=Math.round(vh*0.4),cy=Math.round((vh-ch)/2);
+      cvs.width=vw;cvs.height=ch;
+      ctx.drawImage(vid,0,cy,vw,ch,0,0,vw,ch);
       try{
         const res=reader.decode(cvs);
         const c=res.getText();if(!validCode(c)){scanMiss++;return}
