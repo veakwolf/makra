@@ -404,7 +404,7 @@ async function scan(){
     const hints=new Map();hints.set(2,[2,1,0,4,6,14,15]);hints.set(9,true);
     const reader=new ZXingBrowser.BrowserMultiFormatOneDReader(hints);
     reader.timeBetweenDecodingAttempts=150;
-    scanCtl=await reader.decodeFromConstraints({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}}},$("#vid"),res=>{
+    scanCtl=await reader.decodeFromConstraints({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}},$("#vid"),res=>{
       if(!res||!scanCtl)return;const c=res.getText();if(!validCode(c))return;
       if(cfg.multi)return batchAdd(c);
       stopScan();navigator.vibrate?.(80);lookup(c);
