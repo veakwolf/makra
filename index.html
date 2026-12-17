@@ -363,14 +363,27 @@ function addMenu(k){
     ${prev.length?`<button class="btn g" data-copy-y="${sec}">Ako včera (${prev.length} ${prev.length===1?"položka":"položky"})</button>`:""}</div>`);
 }
 
+// ---------- offline lookup queue
+let offQ=ls.get("offQ",[]);
+async function flushOffQ(){
+  if(!navigator.onLine||!offQ.length)return;
+  const todo=[...offQ];offQ=[];ls.set("offQ",offQ);
+  for(const code of todo){
+    try{const p=await fetchProduct(code);if(p)products[code]=p}catch(e){offQ.push(code)}
+  }
+  if(offQ.length)ls.set("offQ",offQ);
+  ls.set("products",products);
+}
+window.addEventListener("online",flushOffQ);
+
 // ---------- scanner
-let scanCtl=null;
-function stopScan(){try{scanCtl?.stop()}catch(e){}scanCtl=null}
+let scanCtl=null,scanT0=0,scanHits=0,scanMiss=0;
+function stopScan(){try{scanCtl?.stop()}catch(e){}scanCtl=null;if(scanT0)console.log(`[scan] session ${Date.now()-scanT0}ms, hits:${scanHits} miss:${scanMiss}`)}
 // Multi-scan: camera stays open, each code is looked up and queued with its default grams.
 let batch=[],lastCode="",lastAt=0;
 async function fetchProduct(code){
   if(products[code])return products[code];
-  if(!navigator.onLine)return null;
+  if(!navigator.onLine){if(!offQ.includes(code)){offQ.push(code);ls.set("offQ",offQ)}return null}
   const ctrl=new AbortController(),t=setTimeout(()=>ctrl.abort(),6000);
   try{
     const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?lc=sk&fields=code,product_name,product_name_sk,product_name_cs,generic_name,brands,quantity,product_quantity,serving_quantity,nutriments,ingredients_text_sk,ingredients_text_cs,ingredients_text,allergens_tags,image_front_small_url`,{signal:ctrl.signal});
@@ -399,13 +412,16 @@ async function scan(){
   open(head(building?"Skenovať do jedla":"Skenovať")+`<div class="in"><div class="scanwrap"><video id="vid" playsinline muted></video></div>
   <div class="chips"><button class="chip ${cfg.multi?"on":""}" data-multi>Viac kódov naraz</button></div><p class="mut sm">${cfg.multi?"Skenuj jeden produkt za druhým, kamera ostane zapnutá.":"Namier kameru na čiarový kód."}</p><div id="smsg"></div><div id="blist"></div>
   <label>Alebo zadaj kód ručne</label><div style="display:flex;gap:8px"><input type="text" id="code" inputmode="numeric" placeholder="8586…"><button class="btn" data-code>OK</button></div></div>`);
-  drawBatch();
+  drawBatch();scanT0=performance.now();scanHits=0;scanMiss=0;
   try{
     const hints=new Map();hints.set(2,[2,1,0,4,6,14,15]);hints.set(9,true);
     const reader=new ZXingBrowser.BrowserMultiFormatOneDReader(hints);
     reader.timeBetweenDecodingAttempts=150;
     scanCtl=await reader.decodeFromConstraints({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}},$("#vid"),res=>{
-      if(!res||!scanCtl)return;const c=res.getText();if(!validCode(c))return;
+      if(!res||!scanCtl){scanMiss++;return}const c=res.getText();
+      if(!validCode(c)){scanMiss++;return}
+      scanHits++;const dt=Math.round(performance.now()-scanT0);
+      console.log(`[scan] decoded ${c} in ${dt}ms (hit #${scanHits})`);
       if(cfg.multi)return batchAdd(c);
       stopScan();navigator.vibrate?.(80);lookup(c);
     });
