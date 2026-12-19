@@ -140,35 +140,3 @@ grant execute on function makra_backup_save(text, jsonb) to anon;
 grant execute on function makra_backup_list(text) to anon;
 grant execute on function makra_backup_load_day(text, text) to anon;
 grant execute on function makra_supps_pending(text, text) to anon;
-
--- ===== Váha z Apple Health =====
-create table if not exists makra_weights(day date primary key, kg numeric not null, updated_at timestamptz default now());
-alter table makra_weights enable row level security;
-
--- Váhu ukladá skratka (p_secret, p_day, p_weight); p_weight môže byť aj text "85,9 kg"
-create or replace function makra_put_weight(p_secret text, p_day text, p_weight text)
-returns void language plpgsql security definer set search_path = public, extensions as $$
-declare w numeric := round(substring(replace(p_weight, ',', '.') from '[0-9]+\.?[0-9]*')::numeric, 1);
-begin
-  if encode(digest(p_secret, 'sha256'), 'hex') <> 'f58ae899ef154c5cb80d46f976e3676e8137821e211216b1c3099ee4db4bf2f0' then
-    raise exception 'zly kod';
-  end if;
-  if w is null or w not between 25 and 350 then raise exception 'zla vaha'; end if;
-  insert into makra_weights(day, kg, updated_at) values (p_day::date, w, now())
-  on conflict (day) do update set kg = excluded.kg, updated_at = now();
-end;
-$$;
-
--- Váhu číta appka (secret, since)
-create or replace function makra_get_weights(secret text, since text)
-returns table(day text, kg numeric) language plpgsql security definer set search_path = public, extensions as $$
-begin
-  if encode(digest(secret, 'sha256'), 'hex') <> 'f58ae899ef154c5cb80d46f976e3676e8137821e211216b1c3099ee4db4bf2f0' then
-    raise exception 'zly kod';
-  end if;
-  return query select w.day::text, w.kg from makra_weights w where w.day >= since::date order by w.day;
-end;
-$$;
-
-grant execute on function makra_put_weight(text, text, text) to anon;
-grant execute on function makra_get_weights(text, text) to anon;

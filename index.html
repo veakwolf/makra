@@ -235,26 +235,7 @@ async function syncSteps(){
   if(!cfg.stepsKey)return;
   try{(await rpc("makra_get_steps",{secret:cfg.stepsKey,since:addDays(iso(new Date()),-30)})).forEach(x=>steps[x.day]=x.steps);ls.set("steps",steps);stepsErr=""}
   catch(e){stepsErr=e.message}
-  await syncWeights();
   if(!sheet.classList.contains("open"))render();
-}
-
-// Weights from Apple Health. A value is applied only when it is new, so typed and deleted weights stay as you left them.
-async function syncWeights(){
-  const seen=ls.get("healthW",{});let changed=false;
-  try{
-    for(const {day:d,kg} of await rpc("makra_get_weights",{secret:cfg.stepsKey,since:addDays(iso(new Date()),-30)})){
-      if(seen[d]===kg)continue;
-      if(weights[d]==null||weights[d]===seen[d]){weights[d]=kg;changed=true}
-      seen[d]=kg;
-    }
-  }catch(e){
-    // the database function is optional
-    if(!/could not find the function/i.test(e.message))stepsErr=stepsErr||e.message;
-    return;
-  }
-  ls.set("healthW",seen);
-  if(changed){ls.set("weights",weights);syncW()}
 }
 
 async function manualSteps(d){
