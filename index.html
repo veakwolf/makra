@@ -93,7 +93,7 @@ details{margin-top:10px}summary{color:var(--acc);cursor:pointer;padding:8px 0}
 .mini{background:var(--card2);border:0;border-radius:10px;padding:8px 10px;font-size:13px;color:var(--txt);min-height:36px;white-space:nowrap}
 .mini.acc{background:var(--acc);color:var(--on);font-size:20px;font-weight:600;line-height:1;padding:0;width:36px}.mini.plus{width:40px;height:40px;padding:0;font-size:20px;line-height:1;flex:none;display:grid;place-items:center}.mini.plus:disabled{color:var(--acc)}
 .mrow{display:flex;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}.mrow:last-child{border:0}
-.mrow input{width:76px;padding:8px}
+.mrow input{width:76px;padding:8px}#seditor input{width:100%}#seditor .chip{margin-top:8px}
 .chk{width:26px;height:26px;border-radius:8px;border:2px solid var(--mut);background:none;flex:none}.chk.on{background:var(--acc);border-color:var(--acc)}
 .days{display:flex;gap:6px;align-items:flex-end;height:130px;margin-top:10px}
 .days div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--mut);height:100%;justify-content:flex-end}
@@ -157,6 +157,9 @@ if(supps.some(x=>!x.id)){
 (()=>{let ch=false;Object.keys(log).forEach(d=>{const l=Array.isArray(log[d])?log[d]:[],f=l.filter(e=>e&&typeof e==="object");
   if(f.length!==l.length||!Array.isArray(log[d])){log[d]=f;ch=true}});if(ch)ls.set("log",log)})();
 peptides=[...new Set(peptides)].sort();
+// x.twice = the date since which a supplement is taken morning and evening; the evening dose is logged as id+"_2"
+const isTwice=(x,d)=>!!x.twice&&d>=x.twice, suppDone=(x,d)=>{const dl=suppLog[d]||{};return !!dl[x.id]&&(!isTwice(x,d)||!!dl[x.id+"_2"])};
+supps.forEach(x=>{if(x.twice==null&&/minoxidil/i.test(x.name)){x.twice=day;ls.set("supps",supps)}});
 
 // ---------- meal sections
 const SECS=[["r","Raňajky"],["o","Obed"],["v","Večera"],["s","Medzijedlá"]], SECN=Object.fromEntries(SECS);
@@ -362,9 +365,9 @@ function render(){
   }
   h+=`</div>`;
   if(supps.length){
-    const dl=suppLog[day]||{}, n=supps.filter(x=>dl[x.id]).length, all=n===supps.length;
+    const dl=suppLog[day]||{}, n=supps.filter(x=>suppDone(x,day)).length, all=n===supps.length;
     h+=`<div class="sec"><h2>Doplnky</h2><span class="mut sm">${n} / ${supps.length}${all?" hotové":""}</span>${all?`<button class="link" data-supp-open>${suppOpen?"Skryť":"Zobraziť"}</button>`:""}<button class="link" data-supps-edit>Upraviť</button></div>`;
-    if(!all||suppOpen)h+=`<div class="card">${supps.map(x=>`<div class="mrow"><button class="chk ${dl[x.id]?"on":""}" data-supp-check="${esc(x.id)}" aria-label="${esc(x.name)}"></button><div class="grow"><div class="n">${esc(x.name)}</div><div class="mut sm">${esc([x.note,x.time].filter(Boolean).join(" · "))}</div></div></div>`).join("")}</div>`;
+    if(!all||suppOpen)h+=`<div class="card">${supps.flatMap(x=>(isTwice(x,day)?[[x.id,"ráno"],[x.id+"_2","pred spaním"]]:[[x.id,x.time]]).map(([id,when])=>`<div class="mrow"><button class="chk ${dl[id]?"on":""}" data-supp-check="${esc(id)}" aria-label="${esc([x.name,when].filter(Boolean).join(", "))}"></button><div class="grow"><div class="n">${esc(x.name)}</div><div class="mut sm">${esc([x.note,when].filter(Boolean).join(" · "))}</div></div></div>`)).join("")}</div>`;
   }
   $("#main").innerHTML=h;animNums();
 }
@@ -916,8 +919,8 @@ function calendarSummary(offset=0){
   let startDay=(first.getDay()+6)%7; // 0=Mon
 
   // collect all tracked items: supps + peptides
-  const items=supps.map(s=>({name:s.name,type:"supp",idx:s.id}));
-  if(prof.usePeptides)items.push({name:"Pep",type:"pep",idx:-1});
+  const items=supps.map(s=>({name:s.name,type:"supp",s}));
+  if(prof.usePeptides)items.push({name:"Pep",type:"pep"});
 
   // assign colors
   const colors=["#b4e052","#74b9f2","#f4bd50","#f08a98","#c792ea","#89ddff","#ffcb6b","#c3e88d"];
@@ -927,9 +930,8 @@ function calendarSummary(offset=0){
   for(let d=1;d<=daysInMo;d++){
     const ds=`${yr}-${String(mo+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
     const taken=[];
-    const dl=suppLog[ds]||{};
     items.forEach((it,ii)=>{
-      if(it.type==="supp"&&dl[it.idx])taken.push(ii);
+      if(it.type==="supp"&&suppDone(it.s,ds))taken.push(ii);
       if(it.type==="pep"&&peptides.includes(ds))taken.push(ii);
     });
     dayData.push({d,ds,taken,isToday:ds===today});
@@ -1030,7 +1032,8 @@ function suppsEditor(){
   const render=()=>`${list.map((s,i)=>`<div class="mrow">
     <div class="grow"><input type="text" value="${esc(s.name)}" data-si="${i}" data-sf="name" placeholder="Názov" style="margin-bottom:4px">
     <div class="g2"><div><input type="text" value="${esc(s.note||"")}" data-si="${i}" data-sf="note" placeholder="Dávka / poznámka"></div>
-    <div><input type="text" value="${esc(s.time||"")}" data-si="${i}" data-sf="time" placeholder="Kedy (napr. večer)"></div></div></div>
+    <div><input type="text" value="${esc(s.time||"")}" data-si="${i}" data-sf="time" placeholder="Kedy (napr. večer)"></div></div>
+    <button class="chip ${s.twice?"on":""}" data-twice="${i}">Dvakrát denne (ráno a pred spaním)</button></div>
     <button class="mini" data-del-supp="${i}" style="color:var(--bad)">×</button></div>`).join("")}
     <button class="btn g w" data-add-supp style="margin-top:8px">+ Pridať doplnok</button>
     <button class="btn w" data-save-supps style="margin-top:8px">Uložiť</button>`;
@@ -1039,6 +1042,7 @@ function suppsEditor(){
   el.addEventListener("input",e=>{const{si,sf}=e.target.dataset;if(si!=null)list[si][sf]=e.target.value});
   el.addEventListener("click",e=>{const d=e.target.dataset;
     if("addSupp" in d){list.push({id:"s"+Date.now(),name:"",note:"",time:""});el.innerHTML=render()}
+    else if("twice" in d){const s=list[+d.twice];s.twice=s.twice?"":iso(new Date());el.innerHTML=render()}
     else if("delSupp" in d){list.splice(+d.delSupp,1);el.innerHTML=render()}
     else if("saveSupps" in d){supps.splice(0,supps.length,...list.filter(s=>s.name.trim()));ls.set("supps",supps);close()}
   });
@@ -1244,7 +1248,12 @@ function rollDay(){const t=iso(new Date());if(t===lastToday)return;
 setInterval(()=>{if(document.visibilityState==="visible")rollDay()},60000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){rollDay();syncSteps();retryDirty()}else if(dirtyT)cloudSave()});
 applyTheme();render();syncSteps();firstSync().then(retryDirty);flushOffQ();
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator){
+  // check for a new version on every return to the app and load it, unless something is open
+  const sw=navigator.serviceWorker;let fresh=!sw.controller;
+  sw.register("sw.js").then(r=>document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")r.update().catch(()=>{})})).catch(()=>{});
+  sw.addEventListener("controllerchange",()=>{if(fresh){fresh=false;return}if(!sheet.classList.contains("open"))location.reload()});
+}
 </script>
 </body>
 </html>
