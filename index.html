@@ -62,7 +62,7 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--txt);font-weight:800;letter-spa
 .macs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px;font-size:12px;color:var(--mut)}.macs b{font-size:17px;color:var(--txt)}.macs .bar{height:4px}.macs svg{color:var(--p);vertical-align:-3px;margin-left:4px}
 .use{display:flex;flex-wrap:wrap;gap:8px}.use button{display:flex;align-items:center;gap:10px;max-width:100%;min-height:44px;padding:8px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;font-size:14px;text-align:left}
 .use span{min-width:0;overflow:hidden;text-overflow:ellipsis}.use small{display:block;font-size:12px;color:var(--mut)}.use i{font-style:normal;font-size:20px;line-height:1;color:var(--acc)}
-.link{background:none;border:0;padding:0;font-size:13px;color:var(--acc);text-decoration:none}.sec .link,.mrow .link{min-height:44px}.link.mut{color:var(--mut)}.link.txt{color:var(--txt)}.mrow .link.mut,.mrow .link.txt{font-size:16px}
+.link{background:none;border:0;padding:0;font-size:13px;color:var(--acc);text-decoration:none}.sec .link,.mrow .link{min-height:44px}.link.mut{color:var(--mut)}
 .tiles{display:flex;gap:8px;margin-top:10px}.tiles button{flex:1;min-width:0;background:var(--card);border:0;border-radius:12px;padding:16px 2px;font-size:14px}
 .del{position:relative;border-bottom:1px solid var(--line)}.del.on{background:#b5483a}.del:last-child{border:0}.del:before{content:"Zmazať";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:14px}
 #main.sl{transition:transform .18s,opacity .18s}#main.outL{transform:translateX(-30px);opacity:0}#main.outR{transform:translateX(30px);opacity:0}
@@ -353,10 +353,8 @@ function render(){
       ${idx.length?`<div class="card">${idx.map(([e,i])=>entryRow(e,i)).join("")}</div>`:""}`;
   }
   const line=(name,val,btns)=>`<div class="mrow"><div class="grow n">${name}</div>${val}${btns}</div>`, step=(attr,label,sign)=>`<button class="mini plus" ${attr} aria-label="${label}">${sign}</button>`;
-  const kg=weights[day]??lastWeight();
   h+=`<div class="card" style="margin-top:26px">
     ${line("Voda",`<span><b>${wt}</b> <span class="mut">/ ${cfg.water}</span></span>`,step('data-water="-1"',"Menej vody","−")+step('data-water="1"',"Pridať pohár","+"))}
-    ${line("Váha",kg?`<button class="link ${weights[day]?"txt":"mut"}" data-weight="" aria-label="Zadať váhu">${fmt(kg)} kg</button>`:"",kg?step('data-weight="-0.1"',"O 0,1 kg menej","−")+step('data-weight="0.1"',"O 0,1 kg viac","+"):step('data-weight=""',"Zadať váhu","+"))}
     ${line("Bike",`<span class="${bk?"":"mut"}">${bk?fmt(bk)+" km":""}${bonus?.bikeBonus?` · +${bonus.bikeBonus} kcal`:""}</span>`,(bk?step("data-bike-clear","Vymazať jazdu","×"):"")+step("data-bike-add","Pridať jazdu","+"))}`;
   if(prof.usePeptides){
     const last=peptides.filter(x=>x<=day).at(-1), ago=last?Math.round((new Date(day+"T12:00")-new Date(last+"T12:00"))/864e5):null;
@@ -863,7 +861,6 @@ function weightChart(){
     <div class="calleg"><i style="background:var(--mut);opacity:.6"></i>váženie <i style="background:var(--acc);margin-left:10px"></i>trend: <b style="color:var(--txt)">${fmt(tr.at(-1)[1])} kg</b></div>
     <p class="mut sm" style="margin:2px 0 0">Trend vyhládza výkyvy vody a soli. Sleduj jeho smer, nie denné čísla.</p>`;
 }
-const lastWeight=()=>Object.entries(weights).filter(([d])=>d<=day).sort().at(-1)?.[1];
 function setWeight(w){
   if(!w||w<25||w>350)return alert("Zadaj váhu v kg.");
   const dd=day,old=weights[dd];weights[dd]=r1(w);
@@ -1108,10 +1105,6 @@ document.addEventListener("click",async ev=>{
   }
   else if("toToday" in d){
     const src=(log[day]||[]).filter(e=>secOf(e)===d.toToday);sec=d.toToday;day=iso(new Date());scrollTo(0,0);addNow(src);
-  }
-  else if("weight" in d){
-    const last=lastWeight(), v=d.weight?last+ +d.weight:num(prompt("Váha v kg",last??""));
-    if(v!=null)setWeight(v);
   }
   else if("suppOpen" in d){suppOpen=!suppOpen;render()}
   else if("okDay" in d){prof.okDays=[...(prof.okDays||[]),d.okDay];ls.set("profile",prof);overview()}
