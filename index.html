@@ -882,7 +882,7 @@ function overview(){
    <p class="mut sm">${last?`Posledná: ${fmt(last[1])} kg (${new Date(last[0]).toLocaleDateString("sk-SK")})`:"Zatiaľ žiadne váženie."} Najpresnejšie je ráno nalačno.</p>
    ${weightChart()}
    ${Object.keys(weights).length?`<details><summary>Všetky váženia</summary><div class="card">${Object.entries(weights).sort().reverse().map(([d,w])=>`<div class="mrow"><div class="grow">${new Date(d).toLocaleDateString("sk-SK")}</div><b>${fmt(w)} kg</b><button class="mini" data-del-weight="${d}" aria-label="Zmazať">×</button></div>`).join("")}</div></details>`:""}
-   <a class="btn g w" style="display:block;text-align:center;text-decoration:none;margin-top:12px" href="pripomienka.ics">Pripomienka váženia každú nedeľu o 19:00</a>
+   <a class="btn g w" style="display:block;text-align:center;text-decoration:none;margin-top:12px" href="pripomienka.ics">Pripomienka váženia každú nedeľu o 10:00</a>
    <h2>Skutočná spotreba</h2>
    ${rb.need?`<p class="mut sm">Potrebujem aspoň 2 týždne váženia (3 a viac záznamov) a 10 zapísaných dní. Teraz máš vážení: ${rb.ws}, zapísaných dní: ${rb.days}.</p>`
     :`<div class="stat"><div>Spáliš denne asi<b>${rb.burn} kcal</b></div><div>Priemerne ješ<b>${rb.eat} kcal</b></div></div>
