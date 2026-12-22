@@ -244,12 +244,26 @@ async function syncSteps(){
   if(!sheet.classList.contains("open"))render();
 }
 
-async function manualSteps(d){
-  const cur=steps[d],v=prompt("Kroky pre "+d+(cur!=null?" (teraz "+cur+")":""),cur||"");
-  if(v==null)return;const n=Math.round(Number(v));if(!n||n<0)return;
-  steps[d]=n;ls.set("steps",steps);
-  if(cfg.stepsKey)try{await rpc("makra_put_steps",{p_secret:cfg.stepsKey,p_day:d,p_steps:n})}catch(e){stepsErr=e.message}
-  render();
+async function saveSteps(d,n){
+  steps[d]=n;ls.set("steps",steps);close();
+  if(cfg.stepsKey)try{await rpc("makra_put_steps",{p_secret:cfg.stepsKey,p_day:d,p_steps:n})}catch(e){stepsErr=e.message;render()}
+}
+// small window for one number: steps of the day, or a bike ride with your usual distances
+const dayName=d=>new Date(d+"T12:00").toLocaleDateString("sk-SK",{weekday:"long",day:"numeric",month:"numeric"});
+function numberSheet(title,label,value,chips,save){
+  open(head(title)+`<div class="in"><label for="nval">${label} · ${dayName(day)}</label><div style="display:flex;gap:8px"><input type="text" inputmode="decimal" id="nval" value="${value}" autocomplete="off"><button class="btn" id="nsave">Uložiť</button></div>
+   ${chips.length?`<div class="chips">${chips.map(x=>`<button class="chip" data-nval="${x}">${fmt(x)} km</button>`).join("")}</div>`:""}<div id="nmsg"></div></div>`);
+  const go=()=>{const v=num($("#nval").value.replace(/\s/g,""));if(!v)return $("#nmsg").innerHTML=`<div class="msg err">Zadaj číslo väčšie ako nula.</div>`;save(v)};
+  $("#nsave").onclick=go;$("#nval").onkeydown=e=>{if(e.key==="Enter")go()};$("#nval").focus();
+  sheet.querySelectorAll("[data-nval]").forEach(c=>c.onclick=()=>save(+c.dataset.nval));
+}
+const editSteps=()=>{const d=day;numberSheet("Kroky","Počet krokov",steps[d]??"",[],v=>saveSteps(d,Math.round(v)))};
+function addRide(){
+  const d=day, usualKm=[...new Set(Object.keys(bike).sort().reverse().map(x=>bike[x]).filter(x=>x>0))].slice(0,4);
+  numberSheet("Bike","Koľko km","",usualKm.length?usualKm:[3.3],v=>{
+    const old=bike[d]||0, set=x=>{bike[d]=x;ls.set("bike",bike)};
+    set(r1(old+v));close();toast(`Bike: ${fmt(v)} km`,()=>{set(old);render()});
+  });
 }
 
 // ---------- cloud backup (same secret code)
@@ -1163,9 +1177,9 @@ document.addEventListener("click",async ev=>{
   else if("pick" in d){const k=d.pick;if(k.startsWith("off:")){const p=found[k.slice(4)];products[p.code]=p;ls.set("products",products);showProduct(p)}else showProduct(products[k])}
   else if("water" in d){water[day]=Math.max(0,(water[day]||0)+ +d.water);ls.set("water",water);render()}
   else if("refreshSteps" in d){syncSteps()}
-  else if("editSteps" in d){manualSteps(day)}
-  else if("bikeAdd" in d){const km=prompt("Koľko km?","3.3");const v=num(km);if(v!=null&&v>0){bike[day]=r1((bike[day]||0)+v);ls.set("bike",bike);render()}}
-  else if("bikeClear" in d){bike[day]=0;ls.set("bike",bike);render()}
+  else if("editSteps" in d)editSteps();
+  else if("bikeAdd" in d)addRide();
+  else if("bikeClear" in d){const dd=day,old=bike[dd];bike[dd]=0;ls.set("bike",bike);render();toast("Jazda vymazaná",()=>{bike[dd]=old;ls.set("bike",bike);render()})}
   else if("copyY" in d){
     const k=d.copyY,src=(log[addDays(day,-1)]||[]).filter(e=>secOf(e)===k);sec=k;
     if(sheet.classList.contains("open"))close();addNow(src);
