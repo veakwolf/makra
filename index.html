@@ -10,23 +10,25 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <title>Makrá</title>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<link rel="preload" href="bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-:root{--bg:#131210;--card:#1c1a17;--card2:#292622;--line:#332f2a;--txt:#f3efe7;--mut:#aaa397;--acc:#b4e052;--on:#171a0b;--p:#74b9f2;--c:#f4bd50;--f:#f08a98;--bad:#ff7461;--disp:"Bricolage Grotesque",system-ui,sans-serif}
+@font-face{font-family:"Bricolage Grotesque";font-weight:400 800;font-display:swap;src:url(bricolage-ext.woff2) format("woff2");unicode-range:U+0100-02FF}
+@font-face{font-family:"Bricolage Grotesque";font-weight:400 800;font-display:swap;src:url(bricolage.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-22FF}
+:root{--bg:#131210;--card:#1c1a17;--card2:#292622;--line:#332f2a;--txt:#f3efe7;--mut:#aaa397;--acc:#b4e052;--on:#171a0b;--p:#74b9f2;--c:#f4bd50;--f:#f08a98;--bad:#ff7461;--side:max(0px,calc(50vw - 320px));--disp:"Bricolage Grotesque",system-ui,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.45;font-variant-numeric:tabular-nums}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;transition:opacity .12s}button:active{opacity:.6}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 h1,h2,h3,.btn,.big,.kc b,.stat b{font-family:var(--disp)}
-header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 8px) 8px 4px 16px;display:flex;align-items:center}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 8px) calc(var(--side) + 6px) 4px calc(var(--side) + 16px);display:flex;align-items:center}
 header h1{margin:0;flex:1}#dayT{background:none;border:0;padding:8px 0;min-height:44px;font:800 22px var(--disp);letter-spacing:-.01em}#dayT:first-letter{text-transform:uppercase}
 .ib{background:none;border:0;border-radius:12px;width:44px;height:44px;font-size:22px;color:var(--mut)}
 .bq{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}.bq:last-child{border:0}.bq input[type=text]{width:76px;padding:8px;flex:none}
 #ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 62px);z-index:4;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:var(--card2);display:flex;align-items:center;justify-content:center;
   color:var(--acc);font-size:20px;opacity:0;transform:translateY(-50px);pointer-events:none;box-shadow:0 4px 14px #0006}
 #ptr.go{transition:transform .25s,opacity .25s}#ptr.spin span{animation:rot .8s linear infinite;display:inline-block}@keyframes rot{to{transform:rotate(360deg)}}
-.toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;background:var(--card2);border-radius:12px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 24px #0008;transform:translateY(20px);opacity:0;pointer-events:none;transition:.2s}
+.toast{position:fixed;left:calc(var(--side) + 16px);right:calc(var(--side) + 16px);bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;background:var(--card2);border-radius:12px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 24px #0008;transform:translateY(20px);opacity:0;pointer-events:none;transition:.2s}
 .toast.on{transform:none;opacity:1;pointer-events:auto}.toast .grow{font-size:15px}.toast button{background:none;border:0;color:var(--acc);font-weight:700;padding:8px 10px}
 .stabs{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 6px;padding:0 16px 4px;scrollbar-width:none}.stabs .chip{white-space:nowrap}
 .lost{font-family:var(--disp);font-size:34px;font-weight:800;letter-spacing:-.02em;color:var(--acc)}
@@ -49,7 +51,7 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--txt);font-weight:800;letter-spa
 .dock div{flex:1;display:flex;background:var(--card2);border-radius:18px}.dock div button{flex:1;background:none;border:0;font-size:14px}.dock .btn{width:56px;height:56px;padding:0;border-radius:18px;font-size:30px;line-height:1}
 .btn{background:var(--acc);border:0;border-radius:12px;padding:14px;font-weight:600;color:var(--on);min-height:48px}
 .btn.g{background:var(--card2);color:var(--txt)}.btn.w{width:100%}.btn:disabled{opacity:.4}
-.sheet{position:fixed;inset:calc(env(safe-area-inset-top) + 12px) 0 0;border-radius:24px 24px 0 0;z-index:20;background:var(--bg);overflow-y:auto;transform:translateY(100%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s;overscroll-behavior:contain}
+.sheet{position:fixed;inset:calc(env(safe-area-inset-top) + 12px) max(0px,calc(50vw - 340px)) 0;border-radius:24px 24px 0 0;z-index:20;background:var(--bg);overflow-y:auto;transform:translateY(100%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s;overscroll-behavior:contain}
 .sheet.open{transform:none;visibility:visible;box-shadow:0 0 0 100vmax #000a;transition:transform .32s cubic-bezier(.2,.8,.2,1)}
 .sheet.drag{transition:none}
 .sh:before{content:"";position:absolute;top:5px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line)}
@@ -57,12 +59,13 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--txt);font-weight:800;letter-spa
 .ring circle{fill:none;stroke-linecap:round}
 .ring .c{position:absolute;inset:0;display:grid;place-items:center}
 .week{display:grid;grid-template-columns:repeat(7,1fr)}.week button{background:none;border:0;border-radius:12px;padding:6px 0;display:grid;justify-items:center;gap:4px;font-size:12px;color:var(--mut)}
-.week .sel{background:var(--card2)}.week .fut{opacity:.45}.week .c{font-size:13px;font-weight:600;color:var(--txt)}
+.week .sel{background:var(--card2)}.week .fut .ring svg{opacity:.45}.week .fut .c{color:var(--mut)}.week .c{font-size:13px;font-weight:600;color:var(--txt)}
 .hero{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px;width:100%;background:none;border:0;padding:16px 0 4px;text-align:left}.hero b{font:800 62px/1 var(--disp);letter-spacing:-.04em}
 .macs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px;font-size:12px;color:var(--mut)}.macs b{font-size:17px;color:var(--txt)}.macs .bar{height:4px}.macs svg{color:var(--p);vertical-align:-3px;margin-left:4px}
 .use{display:flex;flex-wrap:wrap;gap:8px}.use button{display:flex;align-items:center;gap:10px;max-width:100%;min-height:44px;padding:8px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;font-size:14px;text-align:left}
 .use span{min-width:0;overflow:hidden;text-overflow:ellipsis}.use small{display:block;font-size:12px;color:var(--mut)}.use i{font-style:normal;font-size:20px;line-height:1;color:var(--acc)}
-.link{background:none;border:0;padding:0;font-size:13px;color:var(--acc);text-decoration:none}.sec .link,.mrow .link{min-height:44px}.link.mut{color:var(--mut)}
+.link{background:none;border:0;padding:0;font-size:13px;color:var(--acc);text-decoration:none}.sec .link,.mrow .link{min-height:44px}
+.stp{display:flex;align-items:center;flex-wrap:wrap;gap:0 18px;margin-top:4px;font-size:13px;color:var(--mut)}.stp .link{display:flex;align-items:center;min-height:44px}.link.mut{color:var(--mut)}
 .tiles{display:flex;gap:8px;margin-top:10px}.tiles button{flex:1;min-width:0;background:var(--card);border:0;border-radius:12px;padding:16px 2px;font-size:14px}
 .del{position:relative;border-bottom:1px solid var(--line)}.del.on{background:#b5483a}.del:last-child{border:0}.del:before{content:"Zmazať";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:14px}
 #main.sl{transition:transform .18s,opacity .18s}#main.outL{transform:translateX(-30px);opacity:0}#main.outR{transform:translateX(30px);opacity:0}
@@ -73,6 +76,7 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--txt);font-weight:800;letter-spa
 .sh h3{margin:0;flex:1;font-size:20px;font-weight:800;letter-spacing:-.01em}
 .in{padding:16px 16px calc(30px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
 input[type=text],input[type=number],input[type=search],input[type=password],textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;outline:none}
+input[type=number]{appearance:textfield;-moz-appearance:textfield}input::-webkit-inner-spin-button{display:none}
 input:focus,textarea:focus{border-color:var(--acc)}
 label{display:block;margin:14px 0 6px;font-size:14px;color:var(--mut)}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
@@ -82,19 +86,19 @@ label{display:block;margin:14px 0 6px;font-size:14px;color:var(--mut)}
 .pimg{width:100%;max-height:240px;object-fit:contain;background:#fff;border-radius:14px;margin-bottom:12px}
 table{width:100%;border-collapse:collapse;font-size:14px}td{padding:9px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-weight:600}
 .big{font-size:32px;font-weight:800;letter-spacing:-.02em}
-#vid{width:100%;aspect-ratio:3/4;object-fit:cover;background:#000;border-radius:14px;display:block}
+#vid{width:100%;aspect-ratio:3/4;max-height:52vh;object-fit:cover;background:#000;border-radius:14px;display:block}
 .scanwrap{position:relative}.scanwrap:after{content:"";position:absolute;left:10%;right:10%;top:45%;height:2px;background:var(--acc)}
 .msg{padding:12px 14px;border-radius:12px;background:var(--card2);margin:10px 0;font-size:14px}
 .msg.err{background:#3b1d19;color:#ffc2b8}
 .res{display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}.res:last-child{border:0}
-details{margin-top:10px}summary{color:var(--acc);cursor:pointer;padding:8px 0}
+details{margin-top:10px}summary{color:var(--acc);cursor:pointer;padding:11px 0;list-style:none}summary::-webkit-details-marker{display:none}summary:after{content:"";display:inline-block;width:7px;height:7px;margin:0 0 3px 10px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}[open]>summary:after{transform:translateY(4px) rotate(225deg)}
 .ing{font-size:13px;line-height:1.55;color:var(--mut)}
 .sec{display:flex;align-items:center;gap:12px;min-height:48px;margin-top:10px}.sec h2{margin:0;flex:1}
-.mini{background:var(--card2);border:0;border-radius:10px;padding:8px 10px;font-size:13px;color:var(--txt);min-height:36px;white-space:nowrap}
-.mini.acc{background:var(--acc);color:var(--on);font-size:20px;font-weight:600;line-height:1;padding:0;width:36px}.mini.plus{width:40px;height:40px;padding:0;font-size:20px;line-height:1;flex:none;display:grid;place-items:center}.mini.plus:disabled{color:var(--acc)}
+.mini{background:var(--card2);border:0;border-radius:10px;padding:8px 12px;font-size:13px;color:var(--txt);min-width:40px;min-height:40px;white-space:nowrap}
+.mini.acc{background:var(--acc);color:var(--on);font-size:20px;font-weight:600;line-height:1;padding:0}.mini.plus{width:40px;height:40px;padding:0;font-size:20px;line-height:1;flex:none;display:grid;place-items:center}.mini.plus:disabled{color:var(--acc)}
 .mrow{display:flex;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}.mrow:last-child{border:0}
 .mrow input{width:76px;padding:8px}#seditor input{width:100%}#seditor .chip{margin-top:8px}
-.chk{width:26px;height:26px;border-radius:8px;border:2px solid var(--mut);background:none;flex:none}.chk.on{background:var(--acc);border-color:var(--acc)}
+.chk{position:relative;width:26px;height:26px;border-radius:8px;border:2px solid var(--mut);background:none;flex:none}.chk:after{content:"";position:absolute;inset:-11px}.chk.on{background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23171a0b' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/18px no-repeat;border-color:var(--acc)}
 .days{display:flex;gap:6px;align-items:flex-end;height:130px;margin-top:10px}
 .days div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--mut);height:100%;justify-content:flex-end}
 .days i{display:block;width:100%;border-radius:4px;background:var(--acc);min-height:2px}
@@ -115,7 +119,6 @@ details{margin-top:10px}summary{color:var(--acc);cursor:pointer;padding:8px 0}
 <input type="file" id="photo" accept="image/*" capture="environment" hidden>
 <input type="file" id="mealphoto" accept="image/*" capture="environment" hidden>
 
-<script src="zxing.min.js"></script>
 <script>
 "use strict";
 // ---------- storage: everything lives in this phone; optional cloud backup to your own Supabase with your secret code
@@ -138,7 +141,7 @@ const addDays=(d,n)=>{const x=new Date(d+"T12:00");x.setDate(x.getDate()+n);retu
 let day=iso(new Date());
 const N=["kcal","p","c","f","sugar","fiber","salt"], LBL={kcal:"Energia (kcal)",p:"Bielkoviny (g)",c:"Sacharidy (g)",f:"Tuky (g)",sugar:"z toho cukry (g)",fiber:"Vláknina (g)",salt:"Soľ (g)"};
 const M=["kcal","p","c","f"];
-const r1=x=>Math.round(x*10)/10, fmt=x=>r1(x).toLocaleString("sk-SK"), num=v=>{const n=parseFloat(String(v??"").replace(",","."));return isFinite(n)&&n>=0?n:null};
+const r1=x=>Math.round(x*10)/10, fmt=x=>r1(x).toLocaleString("sk-SK").replace("-","−"), inp=x=>x==null?"":String(x).replace(".",","), num=v=>{const n=parseFloat(String(v??"").replace(",","."));return isFinite(n)&&n>=0?n:null};
 const calc=(per,g)=>Object.fromEntries(M.map(k=>[k,(per[k]||0)*g/100]));
 const sum=list=>list.reduce((t,e)=>(M.forEach(k=>t[k]+=e[k]||0),t),{kcal:0,p:0,c:0,f:0});
 const validCode=c=>/^\d{8,14}$/.test(c);
@@ -342,7 +345,7 @@ function render(){
     <button class="hero" data-hero aria-label="Prepnúť zostáva / zjedené"><b data-k="big" data-n="${big}" style="${over&&!cfg.eaten?"color:var(--c)":""}">${kc(big)}</b><span class="mut">kcal ${cfg.eaten?"zjedené":over?"nad cieľ":"zostáva"}</span></button>
     ${bar(t.kcal,g.kcal,over?"var(--c)":"var(--acc)","kcal")}<div class="mut sm" style="margin-top:6px">${kc(t.kcal)} / ${kc(g.kcal)} kcal</div>
     <div class="macs">${mac("Bielkoviny","p")}${mac("Sacharidy","c")}${mac("Tuky","f")}</div>
-    ${cfg.stepsKey?`<div class="sm mut" style="margin-top:10px"><button class="link mut" data-edit-steps>${st!=null?`${st.toLocaleString("sk-SK")} krokov`:"Kroky zatiaľ neprišli"}</button>${bonus?.bonus?` · +${bonus.bonus} kcal bonus`:""} · <a class="link" href="shortcuts://run-shortcut?name=Makr%C3%A1%20kroky">sync</a> · <button class="link" data-refresh-steps>obnoviť</button>${stepsErr?` · <span style="color:var(--bad)">${esc(stepsErr)}</span>`:""}</div>`:""}
+    ${cfg.stepsKey?`<div class="stp"><button class="link mut" data-edit-steps>${st!=null?`${st.toLocaleString("sk-SK")} krokov`:"Kroky zatiaľ neprišli"}${bonus?.bonus?` · +${bonus.bonus} kcal`:""}</button><a class="link" href="shortcuts://run-shortcut?name=Makr%C3%A1%20kroky">Poslať z iPhonu</a><button class="link" data-refresh-steps>Obnoviť</button>${stepsErr?`<span style="color:var(--bad)">Kroky sa nenačítali (${esc(stepsErr)})</span>`:""}</div>`:""}
     ${day===today?checkinCard():""}`;
   usual=day===today?usualNow(defaultSec(),3):[];
   if(usual.length)h+=`<label>Zvyčajne teraz</label><div class="use">${usual.map((e,i)=>`<button data-usual="${i}"><span>${esc(e.name)}<small>${e.g?fmt(e.g)+" g · ":""}${Math.round(e.kcal)} kcal</small></span><i>+</i></button>`).join("")}</div>`;
@@ -502,16 +505,20 @@ function drawBatch(){
   const ok=batch.filter(x=>x.st==="ok"&&x.g>0), t=sum(ok.map(x=>calc(x.p.per,x.g)));
   box.innerHTML=batch.length?`<h2>Naskenované (${batch.length})</h2><div class="card">${batch.map((x,i)=>`<div class="bq"><div class="grow"><div style="font-weight:600">${x.p?esc(x.p.name):esc(x.code)}</div>
     <div class="mut sm">${x.st==="load"?`<span class="spin"></span>hľadám…`:x.st==="ok"?`${Math.round(calc(x.p.per,x.g||0).kcal)} kcal`:x.st==="err"?`<span style="color:var(--bad)">chyba siete</span>`:`${x.st==="off"?"offline, doplní sa neskôr":"nenájdené"} · <button class="mini" data-bfix="${i}">doplniť</button>`}</div></div>
-    ${x.st==="ok"?`<input type="text" inputmode="decimal" value="${x.g}" data-bg="${i}" aria-label="Gramy"><span class="mut sm">g</span>`:""}<button class="mini" data-bx="${i}" aria-label="Odstrániť">×</button></div>`).join("")}</div>
+    ${x.st==="ok"?`<input type="text" inputmode="decimal" value="${inp(x.g)}" data-bg="${i}" aria-label="Gramy"><span class="mut sm">g</span>`:""}<button class="mini" data-bx="${i}" aria-label="Odstrániť">×</button></div>`).join("")}</div>
     <button class="btn w" style="margin-top:12px" data-badd ${ok.length?"":"disabled"}>${building?"Pridať do jedla":"Pridať do dňa"} (${ok.length} · ${Math.round(t.kcal)} kcal)</button>`:"";
   box.querySelectorAll("[data-bg]").forEach(inp=>inp.onchange=()=>{batch[+inp.dataset.bg].g=num(inp.value)||0;drawBatch()});
 }
+let zxing=null;
+const loadZxing=()=>zxing||(zxing=new Promise((ok,bad)=>{const el=document.createElement("script");el.src="zxing.min.js";el.onload=ok;
+  el.onerror=()=>{zxing=null;bad(new Error("čítačka kódov sa nenačítala"))};document.head.append(el)}));
 async function scan(){
   open(head(building?"Skenovať do jedla":"Skenovať")+`<div class="in"><div class="scanwrap"><video id="vid" playsinline muted></video></div>
   <div class="chips"><button class="chip ${cfg.multi?"on":""}" data-multi>Viac kódov naraz</button></div><p class="mut sm">${cfg.multi?"Skenuj jeden produkt za druhým, kamera ostane zapnutá.":"Namier kameru na čiarový kód."}</p><div id="smsg"></div><div id="blist"></div>
   <label>Alebo zadaj kód ručne</label><div style="display:flex;gap:8px"><input type="text" id="code" inputmode="numeric" placeholder="8586…"><button class="btn" data-code>OK</button></div></div>`);
   drawBatch();const seq=scanSeq;
   try{
+    const lib=loadZxing();lib.catch(()=>{});
     const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}});
     if(seq!==scanSeq)return stream.getTracks().forEach(t=>t.stop());
     scanCtl={stream,running:true};
@@ -519,6 +526,7 @@ async function scan(){
     // Apply 2x zoom so barcode is large enough at a focusable distance
     const [track]=stream.getVideoTracks();
     try{const caps=track.getCapabilities?.();if(caps?.zoom){const z=Math.min(2,caps.zoom.max);await track.applyConstraints({advanced:[{zoom:z}]})}}catch(e){}
+    await lib;
     const hints=new Map();hints.set(2,[7,6,14,15]); // EAN-13, EAN-8, UPC-A, UPC-E
     const reader=new ZXingBrowser.BrowserMultiFormatOneDReader(hints);
     const loop=()=>{
@@ -534,7 +542,7 @@ async function scan(){
       setTimeout(loop,120);
     };
     if(vid.videoWidth>0){loop()}else{vid.onloadedmetadata=()=>loop()}
-  }catch(e){$("#smsg").innerHTML=`<div class="msg err">Kamera sa nespustila (${esc(e.name||e.message)}). Povoľ prístup ku kamere v nastaveniach prehliadača, alebo zadaj kód ručne.</div>`}
+  }catch(e){$("#smsg").innerHTML=`<div class="msg err">Kamera sa nespustila (${esc(e.name&&e.name!=="Error"?e.name:e.message)}). Povoľ prístup ku kamere v nastaveniach prehliadača, alebo zadaj kód ručne.</div>`}
 }
 
 // ---------- product lookup: own products first, then Open Food Facts
@@ -566,7 +574,7 @@ function fromOFF(o,code){
 
 // ---------- product detail: add to day, or to the meal being built
 let cur=null;
-const sumBox=v=>`<span class="big">${Math.round(v.kcal)}</span> kcal<div class="mac" style="margin-top:8px"><div>Bielkoviny<b>${r1(v.p)} g</b></div><div>Sacharidy<b>${r1(v.c)} g</b></div><div>Tuky<b>${r1(v.f)} g</b></div></div>`;
+const sumBox=v=>`<span class="big">${Math.round(v.kcal)}</span> kcal<div class="mac" style="margin-top:8px"><div>Bielkoviny<b>${fmt(v.p)} g</b></div><div>Sacharidy<b>${fmt(v.c)} g</b></div><div>Tuky<b>${fmt(v.f)} g</b></div></div>`;
 function showProduct(p,editIdx){
   const e=editIdx!=null?log[day][editIdx]:null;
   if(e)sec=secOf(e);
@@ -576,13 +584,13 @@ function showProduct(p,editIdx){
     .filter((x,i,l)=>x&&l.findIndex(y=>y&&y[0]===x[0])===i);
   open(head(esc(p.name||"Produkt"))+`<div class="in">${p.img?`<img class="pimg" src="${esc(p.img)}" alt="">`:""}
    <div class="mut sm">${esc(p.brand)}${p.code?` · ${esc(p.code)}`:""}${p.src==="own"?" · tvoj produkt":""}</div>
-   <label>Koľko gramov (ml)</label><input type="text" id="grams" inputmode="decimal" value="${cur.g}">
+   <label>Koľko gramov (ml)</label><input type="text" id="grams" inputmode="decimal" value="${inp(cur.g)}">
    <div class="chips">${chips.map(([g,l])=>`<button class="chip" data-g="${g}">${l}</button>`).join("")}</div>
    <div class="card tot" id="sum"></div>
    ${building?"":secChips()}
    <button class="btn w" style="margin-top:12px" data-add>${building?"Pridať do jedla":e?"Uložiť zmenu":"Pridať do dňa"}</button>
    ${e?`<button class="btn g w" style="margin-top:8px" data-remove>Odstrániť zo dňa</button>`:""}
-   <h2>Na 100 g</h2><table>${N.filter(k=>p.per[k]!=null).map(k=>`<tr><td>${LBL[k]}</td><td>${r1(p.per[k])}</td></tr>`).join("")}</table>
+   <h2>Na 100 g</h2><table>${N.filter(k=>p.per[k]!=null).map(k=>`<tr><td>${LBL[k]}</td><td>${fmt(p.per[k])}</td></tr>`).join("")}</table>
    ${p.ingredients?`<details open><summary>Zloženie</summary><p class="ing">${esc(p.ingredients)}</p></details>`:""}
    ${p.allergens?`<p class="sm"><b>Alergény:</b> ${esc(p.allergens)}</p>`:""}
    ${p.code||p.id?`<button class="btn g w" style="margin-top:14px" data-edit-product>Upraviť hodnoty produktu</button>`:""}
@@ -608,8 +616,8 @@ function editProduct(p,note,editIdx){
    <label>Názov</label><input type="text" id="pn" value="${esc(p.name)}">
    <div class="g2"><div><label>Značka</label><input type="text" id="pb" value="${esc(p.brand)}"></div><div><label>Čiarový kód</label><input type="text" id="pc" inputmode="numeric" value="${esc(p.code||"")}"></div></div>
    <p class="mut sm" style="margin:14px 0 0">Hodnoty na 100 g (ml), ako na etikete:</p>
-   <div class="g2">${N.map(k=>`<div><label>${LBL[k]}</label><input type="text" inputmode="decimal" id="n_${k}" value="${p.per?.[k]??""}"></div>`).join("")}
-   <div><label>Porcia (g)</label><input type="text" inputmode="decimal" id="ps" value="${p.serving??""}"></div><div><label>Balenie (g)</label><input type="text" inputmode="decimal" id="pk" value="${p.pack??""}"></div></div>
+   <div class="g2">${N.map(k=>`<div><label>${LBL[k]}</label><input type="text" inputmode="decimal" id="n_${k}" value="${inp(p.per?.[k])}"></div>`).join("")}
+   <div><label>Porcia (g)</label><input type="text" inputmode="decimal" id="ps" value="${inp(p.serving)}"></div><div><label>Balenie (g)</label><input type="text" inputmode="decimal" id="pk" value="${inp(p.pack)}"></div></div>
    <label>Zloženie</label><input type="text" id="pi" value="${esc(p.ingredients||"")}">
    <button class="btn w" style="margin-top:16px" data-save-product>Uložiť a pokračovať</button></div>`);
 }
@@ -623,7 +631,7 @@ function saveProduct(){
     ingredients:$("#pi").value.trim(),per,serving:num($("#ps").value),pack:num($("#pk").value)};
   if(old.code&&old.code!==code)delete products[old.code];
   products[code||p.id]=p;ls.set("products",products);showProduct(p,editIdx);
-  if(editIdx!=null){$("#grams").value=g;$("#grams").oninput()}
+  if(editIdx!=null){$("#grams").value=inp(g);$("#grams").oninput()}
 }
 
 // ---------- Gemini (your own key, stored only on this phone)
@@ -644,11 +652,11 @@ async function readLabel(file){
 {"name":string|null,"brand":string|null,"kcal":number|null,"p":number|null,"c":number|null,"f":number|null,"sugar":number|null,"fiber":number|null,"salt":number|null,"serving":number|null,"pack":number|null,"ingredients":string|null}
 Values must be per 100 g or 100 ml (use the per-100 column; if only per-serving values exist, convert using the serving size). kcal is kilocalories, not kJ. serving and pack are grams/ml if printed. Use null for anything not visible. Never guess numbers.`,file);
     let filled=0;
-    N.forEach(k=>{const v=num(d[k]);if(v!=null){$("#n_"+k).value=r1(v);filled++}});
+    N.forEach(k=>{const v=num(d[k]);if(v!=null){$("#n_"+k).value=inp(r1(v));filled++}});
     if(d.name&&!$("#pn").value)$("#pn").value=d.name;
     if(d.brand&&!$("#pb").value)$("#pb").value=d.brand;
-    if(num(d.serving)&&!$("#ps").value)$("#ps").value=num(d.serving);
-    if(num(d.pack)&&!$("#pk").value)$("#pk").value=num(d.pack);
+    if(num(d.serving)&&!$("#ps").value)$("#ps").value=inp(num(d.serving));
+    if(num(d.pack)&&!$("#pk").value)$("#pk").value=inp(num(d.pack));
     if(d.ingredients&&!$("#pi").value)$("#pi").value=d.ingredients;
     box.innerHTML=filled?`<div class="msg">Načítané ${filled} hodnôt. Skontroluj ich podľa etikety a ulož.</div>`
       :`<div class="msg err">Na fotke som nenašiel nutričnú tabuľku. Skús ju odfotiť zblízka a ostro.</div>`;
@@ -712,7 +720,7 @@ One item per distinct food or component (e.g. rezeň, zemiakový šalát). g is 
 function drawEst(){
   const on=est.filter(x=>x.on), t=sum(on.map(x=>calc(x.per,x.g)));
   $("#elist").innerHTML=`<h2>Odhad</h2><div class="card">${est.map((x,i)=>`<div class="mrow"><button class="chk ${x.on?"on":""}" data-etoggle="${i}" aria-label="Započítať"></button>
-    <div class="grow">${esc(x.name)}<div class="mut sm">${Math.round(calc(x.per,x.g).kcal)} kcal${x.key?" · tvoj produkt":""}</div></div><input type="text" inputmode="decimal" value="${x.g}" data-eg="${i}" aria-label="Gramy"><span class="mut sm">g</span></div>`).join("")}</div>
+    <div class="grow">${esc(x.name)}<div class="mut sm">${Math.round(calc(x.per,x.g).kcal)} kcal${x.key?" · tvoj produkt":""}</div></div><input type="text" inputmode="decimal" value="${inp(x.g)}" data-eg="${i}" aria-label="Gramy"><span class="mut sm">g</span></div>`).join("")}</div>
     <div class="card tot" style="margin-top:12px">${sumBox(t)}</div>${secChips()}
     <button class="btn w" style="margin-top:12px" data-add-est ${on.length?"":"disabled"}>Pridať do dňa</button>`;
   $("#elist").querySelectorAll("[data-eg]").forEach(inp=>inp.onchange=()=>{est[+inp.dataset.eg].g=num(inp.value)||0;drawEst()});
@@ -723,9 +731,9 @@ function quick(editIdx){
   const e=editIdx!=null?log[day][editIdx]:null;if(e)sec=secOf(e);cur={editIdx};
   open(head("Rýchle kalórie")+`<div class="in"><label>Názov</label><input type="text" id="qn" value="${esc(e?.name||"")}" placeholder="napr. obed v jedálni">
    <div class="g2"><div><label>Kalórie (kcal)</label><input type="text" inputmode="decimal" id="qk" value="${e?Math.round(e.kcal):""}"></div>
-   <div><label>Bielkoviny (g)</label><input type="text" inputmode="decimal" id="qp" value="${e?r1(e.p):""}"></div>
-   <div><label>Sacharidy (g)</label><input type="text" inputmode="decimal" id="qc" value="${e?r1(e.c):""}"></div>
-   <div><label>Tuky (g)</label><input type="text" inputmode="decimal" id="qf" value="${e?r1(e.f):""}"></div></div>${secChips()}
+   <div><label>Bielkoviny (g)</label><input type="text" inputmode="decimal" id="qp" value="${e?inp(r1(e.p)):""}"></div>
+   <div><label>Sacharidy (g)</label><input type="text" inputmode="decimal" id="qc" value="${e?inp(r1(e.c)):""}"></div>
+   <div><label>Tuky (g)</label><input type="text" inputmode="decimal" id="qf" value="${e?inp(r1(e.f)):""}"></div></div>${secChips()}
    <button class="btn w" style="margin-top:12px" data-save-quick>${e?"Uložiť zmenu":"Pridať do dňa"}</button>
    ${e?`<button class="btn g w" style="margin-top:8px" data-remove>Odstrániť zo dňa</button>`:""}</div>`);
 }
@@ -743,7 +751,7 @@ function mealsList(){
 function openBuilder(){
   const b=building,t=mealTotal(b);
   open(head(b.id?"Upraviť jedlo":"Nové jedlo")+`<div class="in" id="builder"><label>Názov</label><input type="text" id="mn" value="${esc(b.name)}" placeholder="napr. ovsená kaša">
-   <h2>Suroviny</h2>${b.items.length?`<div class="card">${b.items.map((x,i)=>`<div class="mrow"><div class="grow">${esc(x.name)}<div class="mut sm">${x.g?r1(x.g)+" g · ":""}${Math.round(x.kcal)} kcal</div></div><button class="mini" data-bdel="${i}" aria-label="Odstrániť">×</button></div>`).join("")}</div>`:`<p class="mut">Pridaj suroviny skenovaním alebo hľadaním.</p>`}
+   <h2>Suroviny</h2>${b.items.length?`<div class="card">${b.items.map((x,i)=>`<div class="mrow"><div class="grow">${esc(x.name)}<div class="mut sm">${x.g?fmt(x.g)+" g · ":""}${Math.round(x.kcal)} kcal</div></div><button class="mini" data-bdel="${i}" aria-label="Odstrániť">×</button></div>`).join("")}</div>`:`<p class="mut">Pridaj suroviny skenovaním alebo hľadaním.</p>`}
    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn g" style="flex:1" data-scan>Skenovať</button><button class="btn g" style="flex:1" data-search>Hľadať</button></div>
    <div class="card tot" style="margin-top:12px">${sumBox(t)}</div>
    <button class="btn w" style="margin-top:12px" data-save-meal>Uložiť jedlo</button>
@@ -754,12 +762,12 @@ function showMeal(id,editIdx){
   const m=meals[id];if(!m)return;const t=mealTotal(m), e=editIdx!=null?log[day][editIdx]:null;
   if(e)sec=secOf(e);
   mealCur={m,portion:e&&t.kcal?r1(e.kcal/t.kcal):1,editIdx};
-  open(head(esc(m.name))+`<div class="in"><label>Koľko porcií (1 = celé jedlo)</label><input type="text" inputmode="decimal" id="portion" value="${mealCur.portion}">
+  open(head(esc(m.name))+`<div class="in"><label>Koľko porcií (1 = celé jedlo)</label><input type="text" inputmode="decimal" id="portion" value="${inp(mealCur.portion)}">
    <div class="chips">${[[.5,"½"],[1,"1"],[1.5,"1½"],[2,"2"]].map(([v,l])=>`<button class="chip" data-portion="${v}">${l}</button>`).join("")}</div>
    <div class="card tot" id="msum"></div>${secChips()}
    <button class="btn w" style="margin-top:12px" data-add-meal>${e?"Uložiť zmenu":"Pridať do dňa"}</button>
    ${e?`<button class="btn g w" style="margin-top:8px" data-remove>Odstrániť zo dňa</button>`:""}
-   <h2>Suroviny</h2><div class="card">${m.items.map(x=>`<div class="mrow"><div class="grow">${esc(x.name)}</div><span class="mut sm">${x.g?r1(x.g)+" g · ":""}${Math.round(x.kcal)} kcal</span></div>`).join("")}</div>
+   <h2>Suroviny</h2><div class="card">${m.items.map(x=>`<div class="mrow"><div class="grow">${esc(x.name)}</div><span class="mut sm">${x.g?fmt(x.g)+" g · ":""}${Math.round(x.kcal)} kcal</span></div>`).join("")}</div>
    <button class="btn g w" style="margin-top:14px" data-edit-meal>Upraviť jedlo</button></div>`);
   const upd=()=>{mealCur.portion=num($("#portion").value)||0;const f=mealCur.portion;$("#msum").innerHTML=sumBox({kcal:t.kcal*f,p:t.p*f,c:t.c*f,f:t.f*f})};
   $("#portion").oninput=upd;upd();
@@ -840,7 +848,7 @@ function checkinCard(){
   if(!checkinDue())return "";const pl=plan();if(!pl)return "";
   const same=Math.abs(pl.diff)<50;
   return `<div class="tip"><h3>Týždenný check-in</h3><div class="sm mut">${planText(pl)}</div>
-    <p style="margin:10px 0">${same?`Ideš podľa plánu, nechaj <b>${prof.kcal} kcal</b>.`:`Navrhujem <b>${pl.kcal.toLocaleString("sk-SK")} kcal</b> denne (teraz ${prof.kcal}, ${pl.diff>0?"+":""}${pl.diff}).`}${pl.floored?` <span class="mut sm">Nižšie nejdem, je to tvoje minimum.</span>`:""}</p>
+    <p style="margin:10px 0">${same?`Ideš podľa plánu, nechaj <b>${prof.kcal} kcal</b>.`:`Navrhujem <b>${pl.kcal.toLocaleString("sk-SK")} kcal</b> denne (teraz ${prof.kcal.toLocaleString("sk-SK")}, ${pl.diff>0?"+":"−"}${Math.abs(pl.diff)}).`}${pl.floored?` <span class="mut sm">Nižšie nejdem, je to tvoje minimum.</span>`:""}</p>
     <div style="display:flex;gap:8px">${same?`<button class="btn" style="flex:1" data-checkin="0">OK</button>`:`<button class="btn" style="flex:1" data-checkin="1">Prijať</button><button class="btn g" style="flex:1" data-checkin="0">Teraz nie</button>`}</div></div>`;
 }
 // Trend weight: exponentially smoothed, so daily water swings don't show as gains/losses.
@@ -876,22 +884,22 @@ function overview(){
   const wsAll=Object.entries(weights).sort(), lostKg=wsAll.length>1?wsAll[0][1]-wsAll.at(-1)[1]:null;
   open(head("Prehľad")+`<div class="in">${lostKg!=null?`<div class="card tot" style="margin-bottom:6px"><div class="lost">${lostKg>=0?"−":"+"}${fmt(Math.abs(lostKg))} kg</div>
     <div class="mut sm">od začiatku (${fmt(wsAll[0][1])} kg, ${new Date(wsAll[0][0]+"T12:00").toLocaleDateString("sk-SK")}) · teraz ${fmt(wsAll.at(-1)[1])} kg</div></div>`:""}<h2 style="margin-top:${lostKg!=null?"20px":"0"}">Váha</h2>
-   <div style="display:flex;gap:8px"><input type="text" inputmode="decimal" id="wkg" placeholder="${day===today?"kg dnes":"kg – "+new Date(day+"T12:00").toLocaleDateString("sk-SK",{day:"numeric",month:"numeric"})}" value="${weights[day]??""}"><button class="btn" data-save-weight>Uložiť</button></div>
+   <div style="display:flex;gap:8px"><input type="text" inputmode="decimal" id="wkg" placeholder="${day===today?"kg dnes":"kg – "+new Date(day+"T12:00").toLocaleDateString("sk-SK",{day:"numeric",month:"numeric"})}" value="${inp(weights[day])}"><button class="btn" data-save-weight>Uložiť</button></div>
    ${day!==today?`<p class="sm" style="color:var(--c);margin:6px 0 0">Ukladáš váhu pre ${new Date(day+"T12:00").toLocaleDateString("sk-SK",{weekday:"long",day:"numeric",month:"numeric"})}.</p>`:""}
-   <p class="mut sm">${last?`Posledná: ${fmt(last[1])} kg (${new Date(last[0]).toLocaleDateString("sk-SK")})`:"Zatiaľ žiadne váženie."} Najpresnejšie je ráno nalačno.</p>
+   <p class="mut sm">${last?`Posledná: ${fmt(last[1])} kg (${new Date(last[0]).toLocaleDateString("sk-SK")}).`:"Zatiaľ žiadne váženie."} Najpresnejšie je ráno nalačno.</p>
    ${weightChart()}
    ${Object.keys(weights).length?`<details><summary>Všetky váženia</summary><div class="card">${Object.entries(weights).sort().reverse().map(([d,w])=>`<div class="mrow"><div class="grow">${new Date(d).toLocaleDateString("sk-SK")}</div><b>${fmt(w)} kg</b><button class="mini" data-del-weight="${d}" aria-label="Zmazať">×</button></div>`).join("")}</div></details>`:""}
    <a class="btn g w" style="display:block;text-align:center;text-decoration:none;margin-top:12px" href="pripomienka.ics">Pripomienka váženia každú nedeľu o 10:00</a>
    <h2>Skutočná spotreba</h2>
    ${rb.need?`<p class="mut sm">Potrebujem aspoň 2 týždne váženia (3 a viac záznamov) a 10 zapísaných dní. Teraz máš vážení: ${rb.ws}, zapísaných dní: ${rb.days}.</p>`
-    :`<div class="stat"><div>Spáliš denne asi<b>${rb.burn} kcal</b></div><div>Priemerne ješ<b>${rb.eat} kcal</b></div></div>
+    :`<div class="stat"><div>Spáliš denne asi<b>${rb.burn.toLocaleString("sk-SK")} kcal</b></div><div>Priemerne ješ<b>${rb.eat.toLocaleString("sk-SK")} kcal</b></div></div>
       <p class="mut sm">Váha sa mení o ${rb.weekly>0?"+":""}${fmt(rb.weekly)} kg za týždeň (posledných ${rb.days} dní). ${prof.kcal?`Pri tvojich ${prof.kcal} kcal by si ${prof.kcal<rb.burn?`chudol asi ${fmt((rb.burn-prof.kcal)*7/7700)} kg`:`pribral asi ${fmt((prof.kcal-rb.burn)*7/7700)} kg`} za týždeň.`:""}</p>
-      ${(pl=>pl?`<div class="tip"><h3>Pre tempo −${rateL(pl.rate)} kg/týždeň</h3><p style="margin:4px 0 10px">jedz asi <b>${pl.kcal.toLocaleString("sk-SK")} kcal</b> denne (teraz ${prof.kcal}).</p>${Math.abs(pl.diff)>=50?`<button class="btn w" data-checkin="1">Nastaviť ${pl.kcal} kcal</button>`:`<div class="sm mut">Sedí to s tvojím nastavením.</div>`}</div>`:"")(plan())}`}
+      ${(pl=>pl?`<div class="tip"><h3>Pre tempo −${rateL(pl.rate)} kg/týždeň</h3><p style="margin:4px 0 10px">jedz asi <b>${pl.kcal.toLocaleString("sk-SK")} kcal</b> denne (teraz ${prof.kcal.toLocaleString("sk-SK")}).</p>${Math.abs(pl.diff)>=50?`<button class="btn w" data-checkin="1">Nastaviť ${pl.kcal.toLocaleString("sk-SK")} kcal</button>`:`<div class="sm mut">Sedí to s tvojím nastavením.</div>`}</div>`:"")(plan())}`}
    ${rb.skipped.length?`<p class="mut sm">Tieto dni vyzerajú neúplne, preto ich do spotreby nepočítam:</p><div class="card">${rb.skipped.sort().map(d=>`<div class="mrow"><div class="grow">${new Date(d+"T12:00").toLocaleDateString("sk-SK",{weekday:"long",day:"numeric",month:"numeric"})}<div class="mut sm">${Math.round(sum(log[d]).kcal)} kcal</div></div><button class="link" data-ok-day="${d}">Započítať</button></div>`).join("")}</div>`:""}
    <h2>Posledných 7 dní</h2>
    <div class="days">${dd.map(x=>`<div><span>${x.n?Math.round(x.t.kcal):""}</span><i class="${x.t.kcal>x.g.kcal*1.05?"over":""}" style="height:${x.t.kcal/maxK*85}%"></i>${new Date(x.d+"T12:00").toLocaleDateString("sk-SK",{weekday:"short"})}</div>`).join("")}</div>
-   <div class="stat"><div>Priemer kalórií<b>${avg("kcal")} kcal</b></div><div>Priemer bielkovín<b>${avg("p")} g</b></div>
-    <div>Bielkoviny splnené<b>${protDays} z ${logged.length} dní</b></div><div>Voda priemerne<b>${r1(week.reduce((a,d)=>a+(water[d]||0),0)/7*0.25)} l</b></div></div>
+   <div class="stat"><div>Priemer kalórií<b>${avg("kcal").toLocaleString("sk-SK")} kcal</b></div><div>Priemer bielkovín<b>${avg("p")} g</b></div>
+    <div>Bielkoviny splnené<b>${protDays} z ${logged.length} dní</b></div><div>Voda priemerne<b>${fmt(week.reduce((a,d)=>a+(water[d]||0),0)/7*0.25)} l</b></div></div>
    <p class="mut sm">Priemery sú z ukončených dní, kde je niečo zapísané.</p>
    ${(()=>{const ak=Math.round(week.reduce((a,d)=>a+(log[d]||[]).filter(e=>e.alc).reduce((s,e)=>s+e.kcal,0),0));return ak?`<p class="sm">Alkohol za 7 dní: <b>${ak.toLocaleString("sk-SK")} kcal</b></p>`:""})()}
    ${(()=>{const sd=week.map(d=>({d,v:steps[d]})), has=sd.filter(x=>x.v!=null&&x.d!==today);if(!sd.some(x=>x.v!=null))return "";
@@ -932,7 +940,7 @@ function calendarSummary(offset=0){
 
   const dayNames=["Po","Ut","St","Št","Pi","So","Ne"];
   let grid=dayNames.map(n=>`<div class="calh">${n}</div>`).join("");
-  for(let i=0;i<startDay;i++)grid+=`<div class="cald"></div>`;
+  grid+=`<div class="cald" style="background:none"></div>`.repeat(startDay);
   dayData.forEach(dd=>{
     const dots=dd.taken.map(ii=>`<i style="background:${colors[ii%colors.length]}"></i>`).join("");
     grid+=`<div class="cald${dd.isToday?" today":""}"><span>${dd.d}</span>${dots?`<div class="dots">${dots}</div>`:""}</div>`;
@@ -942,9 +950,9 @@ function calendarSummary(offset=0){
 
   open(head("Kalendár doplnkov")+`<div class="in">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
-      <button class="mini" data-cal-nav="${offset-1}">‹</button>
+      <button class="mini" data-cal-nav="${offset-1}" aria-label="Predchádzajúci mesiac">‹</button>
       <div style="flex:1;text-align:center;font-weight:600;text-transform:capitalize">${moName}</div>
-      <button class="mini" data-cal-nav="${offset+1}">›</button>
+      <button class="mini" data-cal-nav="${offset+1}" aria-label="Ďalší mesiac">›</button>
     </div>
     <div class="calgrid">${grid}</div>
     <div style="margin-top:14px">${legend}</div>
@@ -987,13 +995,13 @@ function profileHtml(){
   return `<h2 style="margin-top:0">Môj profil</h2>
    <div class="chips">${ch("psex","m",prof.sex,"Muž")}${ch("psex","f",prof.sex,"Žena")}</div>
    <div class="g2" style="grid-template-columns:1fr 1fr 1fr"><div><label>Vek</label><input type="number" inputmode="numeric" id="pa" value="${prof.age??""}"></div>
-   <div><label>Výška (cm)</label><input type="text" inputmode="decimal" id="ph" value="${prof.h??""}"></div><div><label>Váha (kg)</label><input type="text" inputmode="decimal" id="pw" value="${prof.w??""}"></div></div>
-   <label>Cieľová váha (kg)</label><input type="text" inputmode="decimal" id="pgw" value="${prof.goalW??""}" placeholder="${healthyW(prof)?"napr. "+healthyW(prof):""}">
+   <div><label>Výška (cm)</label><input type="text" inputmode="decimal" id="ph" value="${inp(prof.h)}"></div><div><label>Váha (kg)</label><input type="text" inputmode="decimal" id="pw" value="${inp(prof.w)}"></div></div>
+   <label>Cieľová váha (kg)</label><input type="text" inputmode="decimal" id="pgw" value="${inp(prof.goalW)}" placeholder="${healthyW(prof)?"napr. "+healthyW(prof):""}">
    <p class="mut sm" style="margin:6px 0 0">Z nej sa počítajú bielkoviny. Keď ju nezadáš, použije sa zdravá váha pre tvoju výšku${healthyW(prof)?` (${healthyW(prof)} kg)`:""}.</p>
    <p class="mut sm" style="margin:6px 0 0">Váha sa aktualizuje sama, keď sa zvážiš v Prehľade.</p>
    <h2>Denný príjem</h2>
    <label>Kalórie (kcal)</label><input type="number" inputmode="numeric" id="pkc" value="${prof.kcal??""}" placeholder="napr. 2200">
-   <div class="g2"><div><label>Bielkoviny (g na kg cieľovej váhy)</label><input type="text" inputmode="decimal" id="ppk" value="${prof.pkg}"></div>
+   <div class="g2"><div><label>Bielkoviny (g na kg cieľovej váhy)</label><input type="text" inputmode="decimal" id="ppk" value="${inp(prof.pkg)}"></div>
    <div><label>Tuky (% z kalórií)</label><input type="number" inputmode="numeric" id="pfp" value="${prof.fatPct}"></div></div>
    <label>Tempo chudnutia (kg za týždeň)</label><div class="chips">${RATES.map(([v,l])=>ch("prate",v,prof.rate||.5,l)).join("")}</div>
    <p class="mut sm" style="margin:2px 0 0">Podľa tempa ti appka pri nedeľnom vážení navrhne nové kalórie.</p>
@@ -1007,10 +1015,10 @@ function showCalc(){
   const box=$("#calc");if(!box)return;
   const today=iso(new Date()),st=steps[today],bk=bike[today]||0,r=computeGoals(prof,st,bk),bmr=bmrOf(prof);
   box.innerHTML=r?`<div class="card tot" style="margin-top:12px">
-    <div class="kc"><b>${r.kcal}</b><span class="mut">kcal dnes</span></div>
-    ${r.bonus?`<div class="mut sm">${prof.kcal} kcal${r.stepBonus?` + ${r.stepBonus} za kroky`:""} ${r.bikeBonus?` + ${r.bikeBonus} za bicykel`:""}</div>`:""}
+    <div class="kc"><b>${r.kcal.toLocaleString("sk-SK")}</b><span class="mut">kcal dnes</span></div>
+    ${r.bonus?`<div class="mut sm">${prof.kcal} kcal${r.stepBonus?` + ${r.stepBonus} za kroky`:""} ${r.bikeBonus?` + ${r.bikeBonus} za bike`:""}</div>`:""}
     <div class="mac"><div>Bielkoviny<b>${r.p} g</b></div><div>Sacharidy<b>${r.c} g</b></div><div>Tuky<b>${r.f} g</b></div></div>
-    <p class="mut sm" style="margin:10px 0 0">Bielkoviny ${r.pkg} g × ${r.ref} kg (${prof.goalW?"cieľová váha":r.ref<prof.w?"zdravá váha pre tvoju výšku":"tvoja váha"}), tuky ${prof.fatPct} % kalórií, zvyšok sacharidy.${r.c===0?` <span style="color:var(--bad)">Na sacharidy nezostalo nič, zvýš kalórie alebo zníž bielkoviny či tuky.</span>`:""}</p>
+    <p class="mut sm" style="margin:10px 0 0">Bielkoviny ${fmt(r.pkg)} g × ${fmt(r.ref)} kg (${prof.goalW?"cieľová váha":r.ref<prof.w?"zdravá váha pre tvoju výšku":"tvoja váha"}), tuky ${prof.fatPct} % kalórií, zvyšok sacharidy.${r.c===0?` <span style="color:var(--bad)">Na sacharidy nezostalo nič, zvýš kalórie alebo zníž bielkoviny či tuky.</span>`:""}</p>
     ${bmr?`<p class="mut sm" style="margin:6px 0 0">Bazálny metabolizmus (spotreba v úplnom pokoji): asi ${bmr} kcal.${prof.kcal<bmr?` <span style="color:var(--bad)">Zadané kalórie sú pod ním, dlhodobo to nie je dobré.</span>`:""}</p>`:""}
     <p class="mut sm" style="margin:6px 0 0">Ukladá sa samo a hneď platí.</p></div>`
    :`<p class="mut sm">Zadaj váhu a kalórie a dopočítam ti bielkoviny, sacharidy a tuky.</p>`;
@@ -1027,7 +1035,7 @@ function suppsEditor(){
     <div class="g2"><div><input type="text" value="${esc(s.note||"")}" data-si="${i}" data-sf="note" placeholder="Dávka / poznámka"></div>
     <div><input type="text" value="${esc(s.time||"")}" data-si="${i}" data-sf="time" placeholder="Kedy (napr. večer)"></div></div>
     <button class="chip ${s.twice?"on":""}" data-twice="${i}">Dvakrát denne (ráno a pred spaním)</button></div>
-    <button class="mini" data-del-supp="${i}" style="color:var(--bad)">×</button></div>`).join("")}
+    <button class="mini" data-del-supp="${i}" style="color:var(--bad)" aria-label="Odstrániť">×</button></div>`).join("")}
     <button class="btn g w" data-add-supp style="margin-top:8px">+ Pridať doplnok</button>
     <button class="btn w" data-save-supps style="margin-top:8px">Uložiť</button>`;
   open(head("Doplnky")+`<div class="in" id="seditor">${render()}</div>`);
@@ -1140,7 +1148,7 @@ document.addEventListener("click",async ev=>{
   else if("openSettings" in d)settings();
   else if("close" in d)close();
   else if("code" in d){const c=$("#code").value.trim();validCode(c)?(stopScan(),lookup(c)):alert("Kód má mať 8 až 14 číslic.")}
-  else if("g" in d){$("#grams").value=r1(+d.g);$("#grams").oninput()}
+  else if("g" in d){$("#grams").value=inp(r1(+d.g));$("#grams").oninput()}
   else if("add" in d)addCur();
   else if("remove" in d){removeEntry(cur?.editIdx??mealCur.editIdx);close()}
   else if("editProduct" in d)editProduct(cur.p,"",cur.editIdx);
@@ -1188,7 +1196,7 @@ document.addEventListener("click",async ev=>{
   }
   else if("delMeal" in d){if(confirm("Zmazať toto jedlo? Záznamy v dňoch ostanú.")){delete meals[building.id];ls.set("meals",meals);building=null;mealsList()}}
   else if("meal" in d){building=null;showMeal(d.meal)}
-  else if("portion" in d){$("#portion").value=d.portion;$("#portion").oninput()}
+  else if("portion" in d){$("#portion").value=inp(d.portion);$("#portion").oninput()}
   else if("editMeal" in d){const m=mealCur.m;building={id:m.id,name:m.name,items:m.items.map(x=>({...x}))};openBuilder()}
   else if("addMeal" in d){
     const {m,portion,editIdx}=mealCur;if(!(portion>0))return alert("Zadaj počet porcií.");const t=mealTotal(m);
