@@ -12,7 +12,7 @@
 <title>Makrá</title>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#131210;--card:#1c1a17;--card2:#292622;--line:#332f2a;--txt:#f3efe7;--mut:#aaa397;--acc:#b4e052;--acc2:#b4e052;--on:#171a0b;--p:#74b9f2;--c:#f4bd50;--f:#f08a98;--bad:#ff7461;--disp:"Bricolage Grotesque",system-ui,sans-serif}
+:root{--bg:#131210;--card:#1c1a17;--card2:#292622;--line:#332f2a;--txt:#f3efe7;--mut:#aaa397;--acc:#b4e052;--on:#171a0b;--p:#74b9f2;--c:#f4bd50;--f:#f08a98;--bad:#ff7461;--disp:"Bricolage Grotesque",system-ui,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.45;font-variant-numeric:tabular-nums}
 button,input,textarea{font:inherit;color:inherit}
@@ -464,27 +464,31 @@ async function flushOffQ(){
 window.addEventListener("online",()=>{flushOffQ();retryDirty()});
 
 // ---------- scanner (own decode loop using reader.decode(videoElement))
-let scanCtl=null,scanT0=0,scanHits=0,scanMiss=0,scanSeq=0;
+let scanCtl=null,scanSeq=0;
 function stopScan(){
   if(scanCtl){
-    scanCtl.running=false;
-    try{scanCtl.stream.getTracks().forEach(t=>t.stop())}catch(e){}
-    if(scanT0)console.log(`[scan] session ${Math.round(performance.now()-scanT0)}ms, hits:${scanHits} miss:${scanMiss}`);
+    scanCtl.running=false;scanCtl.stream.getTracks().forEach(t=>t.stop());
   }
   scanCtl=null;scanSeq++;
 }
 // Multi-scan: camera stays open, each code is looked up and queued with its default grams.
 let batch=[],batchBack=false,lastCode="",lastAt=0;
-async function fetchProduct(code){
-  if(products[code])return products[code];
-  if(!navigator.onLine){if(!offQ.includes(code)){offQ.push(code);ls.set("offQ",offQ)}return null}
+const OFF_FIELDS="code,product_name,product_name_sk,product_name_cs,generic_name,brands,product_quantity,serving_quantity,nutriments,ingredients_text_sk,ingredients_text_cs,ingredients_text,allergens_tags,image_front_small_url";
+const queueOff=code=>{if(!offQ.includes(code)){offQ.push(code);ls.set("offQ",offQ)}};
+// product from the database, also when it has no nutrition values; null when the code is unknown
+async function fetchOFF(code){
   const ctrl=new AbortController(),t=setTimeout(()=>ctrl.abort(),6000);
   try{
-    const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?lc=sk&fields=code,product_name,product_name_sk,product_name_cs,generic_name,brands,quantity,product_quantity,serving_quantity,nutriments,ingredients_text_sk,ingredients_text_cs,ingredients_text,allergens_tags,image_front_small_url`,{signal:ctrl.signal});
-    clearTimeout(t);if(r.status!==404&&!r.ok)throw new Error("HTTP "+r.status);
-    const j=await r.json();if(j.status===1&&j.product){const p=fromOFF(j.product,code);if(p.per.kcal!=null){products[code]=p;ls.set("products",products);return p}}
-  }catch(e){clearTimeout(t);throw e}
-  return null;
+    const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?lc=sk&fields=${OFF_FIELDS}`,{signal:ctrl.signal});
+    if(r.status!==404&&!r.ok)throw new Error("HTTP "+r.status);
+    const j=await r.json();return j.status===1&&j.product?fromOFF(j.product,code):null;
+  }finally{clearTimeout(t)}
+}
+const storeProduct=p=>{products[p.code]=p;ls.set("products",products);return p};
+async function fetchProduct(code){
+  if(products[code])return products[code];
+  if(!navigator.onLine){queueOff(code);return null}
+  const p=await fetchOFF(code);return p&&p.per.kcal!=null?storeProduct(p):null;
 }
 async function batchAdd(code){
   const now=Date.now();if(code===lastCode&&now-lastAt<2500){lastAt=now;return}lastCode=code;lastAt=now;
@@ -506,7 +510,7 @@ async function scan(){
   open(head(building?"Skenovať do jedla":"Skenovať")+`<div class="in"><div class="scanwrap"><video id="vid" playsinline muted></video></div>
   <div class="chips"><button class="chip ${cfg.multi?"on":""}" data-multi>Viac kódov naraz</button></div><p class="mut sm">${cfg.multi?"Skenuj jeden produkt za druhým, kamera ostane zapnutá.":"Namier kameru na čiarový kód."}</p><div id="smsg"></div><div id="blist"></div>
   <label>Alebo zadaj kód ručne</label><div style="display:flex;gap:8px"><input type="text" id="code" inputmode="numeric" placeholder="8586…"><button class="btn" data-code>OK</button></div></div>`);
-  drawBatch();const seq=scanSeq;scanT0=performance.now();scanHits=0;scanMiss=0;
+  drawBatch();const seq=scanSeq;
   try{
     const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}});
     if(seq!==scanSeq)return stream.getTracks().forEach(t=>t.stop());
@@ -517,21 +521,18 @@ async function scan(){
     try{const caps=track.getCapabilities?.();if(caps?.zoom){const z=Math.min(2,caps.zoom.max);await track.applyConstraints({advanced:[{zoom:z}]})}}catch(e){}
     const hints=new Map();hints.set(2,[7,6,14,15]); // EAN-13, EAN-8, UPC-A, UPC-E
     const reader=new ZXingBrowser.BrowserMultiFormatOneDReader(hints);
-    // Own decode loop: reader.decode(videoElement) draws the frame internally
     const loop=()=>{
       if(!scanCtl?.running)return;
       try{
         const res=reader.decode(vid);
         const c=res.getText();
         if(validCode(c)){
-          scanHits++;console.log(`[scan] decoded ${c} in ${Math.round(performance.now()-scanT0)}ms`);
           if(cfg.multi){batchAdd(c)}
           else{stopScan();navigator.vibrate?.(80);lookup(c);return}
-        }else{scanMiss++}
-      }catch(e){scanMiss++}
+        }
+      }catch(e){/* no code in this frame */}
       setTimeout(loop,120);
     };
-    // Wait for video dimensions to be ready
     if(vid.videoWidth>0){loop()}else{vid.onloadedmetadata=()=>loop()}
   }catch(e){$("#smsg").innerHTML=`<div class="msg err">Kamera sa nespustila (${esc(e.name||e.message)}). Povoľ prístup ku kamere v nastaveniach prehliadača, alebo zadaj kód ručne.</div>`}
 }
@@ -542,18 +543,13 @@ async function lookup(code){
   open(head("Hľadám…")+`<div class="in"><p><span class="spin"></span>Hľadám ${esc(code)} v Open Food Facts…</p></div>`);
   let p=null,err=null;const seq=scanSeq;
   if(!navigator.onLine){
-    if(!offQ.includes(code)){offQ.push(code);ls.set("offQ",offQ)}
+    queueOff(code);
     return editProduct({code,name:"",brand:"",img:"",ingredients:"",per:{},pack:null,serving:null},
       "Bez internetu. Kód je uložený a produkt sa doplní, keď budeš online. Alebo zadaj hodnoty z etikety hneď.");
   }
-  try{
-    const ctrl=new AbortController(),t=setTimeout(()=>ctrl.abort(),6000);
-    const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?lc=sk&fields=code,product_name,product_name_sk,product_name_cs,generic_name,brands,quantity,product_quantity,serving_quantity,nutriments,ingredients_text_sk,ingredients_text_cs,ingredients_text,allergens_tags,image_front_small_url`,{signal:ctrl.signal});
-    clearTimeout(t);if(r.status!==404&&!r.ok)throw new Error("HTTP "+r.status);
-    const j=await r.json();if(j.status===1&&j.product)p=fromOFF(j.product,code);
-  }catch(e){err=e}
+  try{p=await fetchOFF(code)}catch(e){err=e}
   if(seq!==scanSeq)return;
-  if(p&&p.per.kcal!=null){products[code]=p;ls.set("products",products);return showProduct(p)}
+  if(p&&p.per.kcal!=null)return showProduct(storeProduct(p));
   editProduct({code,name:p?.name||"",brand:p?.brand||"",img:p?.img||"",ingredients:p?.ingredients||"",per:p?.per||{},pack:p?.pack,serving:p?.serving},
     err?`Databáza neodpovedá (${esc(err.message)}). Skontroluj internet, alebo zadaj hodnoty z etikety.`
        :p?"Produkt je v databáze, ale bez nutričných hodnôt. Odfoť etiketu alebo ich prepíš.":"Tento kód ešte nikto nepridal. Odfoť tabuľku nutričných hodnôt a doplním ju, alebo ich prepíš ručne.");
@@ -632,7 +628,7 @@ function saveProduct(){
 
 // ---------- Gemini (your own key, stored only on this phone)
 async function gemini(prompt,file){
-  if(!cfg.key)throw new Error("najprv vlož Gemini API kľúč v nastaveniach (ozubené koliesko vpravo hore)");
+  if(!cfg.key)throw new Error("najprv vlož Gemini API kľúč v nastaveniach (vpravo hore, Záloha)");
   const parts=[{text:prompt}];if(file)parts.push({inline_data:{mime_type:"image/jpeg",data:await shrink(file)}});
   const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`,{method:"POST",
     headers:{"Content-Type":"application/json","x-goog-api-key":cfg.key},
@@ -742,7 +738,7 @@ function mealsList(){
   const list=Object.values(meals).sort((a,b)=>a.name.localeCompare(b.name,"sk"));
   open(head("Moje jedlá")+`<div class="in"><button class="btn w" data-newmeal>Nové jedlo</button>
    ${list.length?`<div class="card" style="margin-top:14px">${list.map(m=>{const t=mealTotal(m);return `<div class="res" data-meal="${esc(m.id)}"><div class="ph"></div><div class="grow"><div style="font-weight:600">${esc(m.name)}</div><div class="mut sm">${m.items.length} ${m.items.length<5?"suroviny":"surovín"} · ${Math.round(t.kcal)} kcal · B ${Math.round(t.p)} g</div></div></div>`}).join("")}</div>`
-   :`<p class="mut">Zatiaľ žiadne. Jedlo si zlož zo surovín, alebo na hlavnej obrazovke daj pri raňajkách či obede „Uložiť ako jedlo“.</p>`}</div>`);
+   :`<p class="mut">Zatiaľ žiadne. Jedlo si zlož zo surovín, alebo na hlavnej obrazovke daj pri raňajkách či obede „Uložiť“.</p>`}</div>`);
 }
 function openBuilder(){
   const b=building,t=mealTotal(b);
@@ -789,18 +785,18 @@ async function remote(s){
   s=s.trim();if(s.length<3)return;const box=$("#rres");if(!box)return;
   box.innerHTML=`<p class="mut"><span class="spin"></span>Hľadám v Open Food Facts…</p>`;
   try{
-    const F="code,product_name,product_name_sk,product_name_cs,generic_name,brands,product_quantity,serving_quantity,nutriments,ingredients_text_sk,ingredients_text_cs,ingredients_text,allergens_tags,image_front_small_url",q=encodeURIComponent(s);
+    const q=encodeURIComponent(s);
     let prods,err;
     for(let i=0;i<6&&!prods;i++){
       if(i)await new Promise(r=>setTimeout(r,800*i));
       if($("#q")?.value.trim()!==s)return;
-      try{const r=await fetch(`https://world.openfoodfacts.${i%2?"net":"org"}/cgi/search.pl?search_terms=${q}&search_simple=1&action=process&json=1&page_size=25&sort_by=unique_scans_n&fields=${F}`);
+      try{const r=await fetch(`https://world.openfoodfacts.${i%2?"net":"org"}/cgi/search.pl?search_terms=${q}&search_simple=1&action=process&json=1&page_size=25&sort_by=unique_scans_n&fields=${OFF_FIELDS}`);
         if(!r.ok)throw new Error("HTTP "+r.status);prods=(await r.json()).products||[]}
       catch(e){err=e}
     }
     if(!prods)throw err;
     if($("#q")?.value.trim()!==s)return;
-    const list=(prods||[]).map(o=>fromOFF(o,o.code)).filter(p=>p.name&&p.per.kcal!=null&&validCode(p.code||""));
+    const list=prods.map(o=>fromOFF(o,o.code)).filter(p=>p.name&&p.per.kcal!=null&&validCode(p.code||""));
     found=Object.fromEntries(list.map(p=>[p.code,p]));
     box.innerHTML=list.length?`<h2>Open Food Facts</h2><div class="card">${list.map(p=>row("off:"+p.code,p)).join("")}</div>`:`<p class="mut">V databáze nič. Pridaj produkt cez „Nový produkt“.</p>`;
   }catch(e){box.innerHTML=`<div class="msg err">Vyhľadávanie nefunguje (${esc(e.message)}).</div>`}
@@ -918,14 +914,11 @@ function calendarSummary(offset=0){
   const first=new Date(yr,mo,1),daysInMo=new Date(yr,mo+1,0).getDate();
   let startDay=(first.getDay()+6)%7; // 0=Mon
 
-  // collect all tracked items: supps + peptides
   const items=supps.map(s=>({name:s.name,type:"supp",s}));
   if(prof.usePeptides)items.push({name:"Pep",type:"pep"});
 
-  // assign colors
   const colors=["#b4e052","#74b9f2","#f4bd50","#f08a98","#c792ea","#89ddff","#ffcb6b","#c3e88d"];
 
-  // build day data
   const dayData=[];
   for(let d=1;d<=daysInMo;d++){
     const ds=`${yr}-${String(mo+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
@@ -1050,7 +1043,7 @@ function suppsEditor(){
 const DEF_ACC="#b4e052", COLORS=[DEF_ACC,"#5ad1a8","#74b9f2","#9b8cff","#f08ad0","#ff8a5c","#f4bd50","#ffffff"];
 function applyTheme(){
   const c=cfg.acc||DEF_ACC, n=parseInt(c.slice(1),16), r=n>>16, g=n>>8&255, b=n&255, lum=(.299*r+.587*g+.114*b)/255, st=document.documentElement.style;
-  st.setProperty("--acc",c);st.setProperty("--acc2",c);st.setProperty("--on",lum>.55?"#171a0b":"#ffffff");
+  st.setProperty("--acc",c);st.setProperty("--on",lum>.55?"#171a0b":"#ffffff");
   // black background for OLED screens
   const k=cfg.oled?{bg:"#000000",card:"#121212",card2:"#1f1f1f",line:"#262626"}:{bg:"#131210",card:"#1c1a17",card2:"#292622",line:"#332f2a"};
   Object.entries(k).forEach(([n,v])=>st.setProperty("--"+n,v));document.querySelector('meta[name="theme-color"]')?.setAttribute("content",k.bg);
@@ -1071,11 +1064,11 @@ function settings(){
    ${tab("supp",`<h2 style="margin-top:10px">Doplnky a lieky</h2>
      <p class="mut sm">${supps.length?`${supps.length} doplnkov nastavených.`:"Žiadne doplnky. Pridaj si vitamíny, lieky alebo čokoľvek čo bereš denne."}</p>
      <button class="btn g w" data-supps-edit>Upraviť doplnky</button>`)}
-   ${tab("acc",`<h2 style="margin-top:10px">Tajný kód (kroky a záloha)</h2><input type="password" id="sk" value="${esc(cfg.stepsKey||"")}" autocomplete="off"><button class="mini" type="button" style="margin-top:8px" onclick="const i=this.previousElementSibling;i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Zobraziť':'Skryť'">Zobraziť</button>
+   ${tab("acc",`<h2 style="margin-top:10px">Tajný kód (kroky a záloha)</h2><input type="password" id="sk" value="${esc(cfg.stepsKey||"")}" autocomplete="off"><button class="mini" type="button" style="margin-top:8px" data-reveal>Zobraziť</button>
      <p class="mut sm">Ten istý kód ako v skratke na kroky. S ním sa dáta automaticky zálohujú do tvojej databázy.
      ${cfg.stepsKey?(backupErr?`<span style="color:var(--bad)">Záloha zlyhala: ${esc(backupErr)}</span>`:at?`Posledná záloha: ${new Date(at).toLocaleString("sk-SK")}.`:"Záloha ešte neprebehla."):""}</p>
      ${cfg.stepsKey?`<button class="btn g w" data-cloud-restore>Obnoviť poslednú zálohu z cloudu</button><button class="btn g w" style="margin-top:8px" data-cloud-hist>Staršie zálohy (14 dní)</button><div id="hist"></div>`:""}
-     <h2>Čítanie etikiet a fotiek (Gemini)</h2><label>API kľúč</label><input type="password" id="ck" value="${esc(cfg.key)}" placeholder="AIza…" autocomplete="off"><button class="mini" type="button" style="margin-top:8px" onclick="const i=this.previousElementSibling;i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Zobraziť':'Skryť'">Zobraziť</button>
+     <h2>Čítanie etikiet a fotiek (Gemini)</h2><label>API kľúč</label><input type="password" id="ck" value="${esc(cfg.key)}" placeholder="AIza…" autocomplete="off"><button class="mini" type="button" style="margin-top:8px" data-reveal>Zobraziť</button>
      <label>Model</label><input type="text" id="cm" value="${esc(cfg.model)}">
      <p class="mut sm">Kľúč ostáva len v tomto telefóne a posiela sa iba Googlu pri čítaní fotky.</p>
      <button class="btn w" style="margin-top:10px" data-save-settings>Uložiť kód a kľúč</button>
@@ -1128,6 +1121,7 @@ document.addEventListener("click",async ev=>{
   else if("color" in d)setAccent(d.color);
   else if("oled" in d){cfg={...cfg,oled:d.oled==="1"};ls.set("cfg",cfg);applyTheme();sheet.querySelectorAll("[data-oled]").forEach(c=>c.classList.toggle("on",c.dataset.oled===d.oled))}
   else if("stab" in d){setTab=d.stab;sheet.querySelectorAll("[data-stab]").forEach(c=>c.classList.toggle("on",c.dataset.stab===setTab));sheet.querySelectorAll("section[data-tab]").forEach(x=>x.style.display=x.dataset.tab===setTab?"":"none")}
+  else if("reveal" in d){const i=t.previousElementSibling,hide=i.type==="text";i.type=hide?"password":"text";t.textContent=hide?"Zobraziť":"Skryť"}
   else if("cloudHist" in d){
     const box=$("#hist");box.innerHTML=`<p class="mut"><span class="spin"></span>Načítavam…</p>`;
     try{const l=await rpc("makra_backup_list",{secret:cfg.stepsKey})||[];
@@ -1218,7 +1212,7 @@ document.addEventListener("click",async ev=>{
     else{peptides=[...new Set([...peptides,day])].sort();ls.set("peptides",peptides);render()}
   }
   else if("suppCheck" in d){
-    const dl=suppLog[day]=suppLog[day]||{}, i=d.suppCheck;/* supplement id */dl[i]=!dl[i];if(!dl[i])delete dl[i];ls.set("suppLog",suppLog);render();
+    const dl=suppLog[day]=suppLog[day]||{}, i=d.suppCheck;dl[i]=!dl[i];if(!dl[i])delete dl[i];ls.set("suppLog",suppLog);render();
   }
   else if("calendar" in d){calendarSummary()}
   else if("calNav" in d){calendarSummary(+d.calNav)}
@@ -1234,7 +1228,7 @@ document.addEventListener("click",async ev=>{
     try{const b=await cloudLoad();if(!b){alert("V cloude zatiaľ nie je žiadna záloha.");}
       else if(confirm(`Záloha z ${new Date(b.updated_at).toLocaleString("sk-SK")}. Nahradiť ňou dáta v tomto telefóne?`))return applyBackup(b.data);}
     catch(e){alert("Záloha sa nenačítala: "+e.message)}
-    t.disabled=false;t.textContent="Obnoviť dáta zo zálohy v cloude";
+    t.disabled=false;t.textContent="Obnoviť poslednú zálohu z cloudu";
   }
   else if("export" in d){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({...Object.fromEntries(DATA_KEYS.map(k=>[k,ls.get(k,null)])),steps},null,1)],{type:"application/json"}));a.download=`makra-${iso(new Date())}.json`;a.click()}
 });
